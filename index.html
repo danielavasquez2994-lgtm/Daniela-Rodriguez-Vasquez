@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daniela Rodríguez — Measurement Strategy & Analytics Implementation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --ink-2: #4a4a4a;
+    --ink-3: #888;
+    --surface: #ffffff;
+    --surface-2: #f7f6f3;
+    --surface-3: #f0ede6;
+    --accent: #1d4ed8;
+    --accent-light: #eff4ff;
+    --accent-2: #0f6e56;
+    --accent-2-light: #e1f5ee;
+    --accent-3: #7c3aed;
+    --accent-3-light: #f3f0ff;
+    --border: rgba(0,0,0,0.09);
+    --border-strong: rgba(0,0,0,0.15);
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; color: var(--ink); background: var(--surface); line-height: 1.65; font-size: 16px; }
+
+  /* NAV */
+  nav { position: sticky; top: 0; background: rgba(255,255,255,0.92); backdrop-filter: blur(12px); border-bottom: 0.5px solid var(--border); z-index: 100; padding: 0 2rem; }
+  .nav-inner { max-width: 1060px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 56px; }
+  .nav-logo { font-size: 14px; font-weight: 600; letter-spacing: 0.04em; color: var(--ink); text-decoration: none; }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a { font-size: 13px; color: var(--ink-2); text-decoration: none; font-weight: 400; transition: color 0.15s; }
+  .nav-links a:hover { color: var(--accent); }
+
+  /* LAYOUT */
+  .page { max-width: 1060px; margin: 0 auto; padding: 0 2rem; }
+
+  /* HERO */
+  .hero { padding: 5rem 2rem 4rem; max-width: 1060px; margin: 0 auto; display: grid; grid-template-columns: 1fr 320px; gap: 4rem; align-items: center; }
+  .hero-eyebrow { font-size: 12px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 1rem; }
+  .hero-name { font-family: 'DM Serif Display', serif; font-size: clamp(2.4rem, 5vw, 3.6rem); line-height: 1.1; color: var(--ink); margin-bottom: 1rem; }
+  .hero-title { font-size: 1.15rem; color: var(--ink-2); font-weight: 400; margin-bottom: 1.5rem; line-height: 1.5; }
+  .hero-bio { font-size: 15px; color: var(--ink-2); line-height: 1.75; max-width: 520px; }
+  .hero-cta { display: flex; gap: 0.75rem; margin-top: 2rem; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 0.6rem 1.25rem; border-radius: var(--radius); font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; transition: all 0.15s; border: none; font-family: 'Inter', sans-serif; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #1741c0; }
+  .btn-ghost { background: transparent; color: var(--ink-2); border: 0.5px solid var(--border-strong); }
+  .btn-ghost:hover { background: var(--surface-2); }
+
+  .hero-card { background: var(--surface-2); border-radius: var(--radius-lg); padding: 2rem; border: 0.5px solid var(--border); }
+  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .stat-box { text-align: center; padding: 1rem; background: var(--surface); border-radius: var(--radius); border: 0.5px solid var(--border); }
+  .stat-num { font-family: 'DM Serif Display', serif; font-size: 2rem; color: var(--accent); display: block; line-height: 1; margin-bottom: 4px; }
+  .stat-label { font-size: 11.5px; color: var(--ink-3); font-weight: 400; line-height: 1.3; }
+  .availability { margin-top: 1.25rem; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+  .dot-green { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; flex-shrink: 0; }
+
+  /* SECTIONS */
+  section { padding: 4rem 0; border-top: 0.5px solid var(--border); }
+  .section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 0.5rem; }
+  .section-title { font-family: 'DM Serif Display', serif; font-size: 2rem; color: var(--ink); margin-bottom: 1rem; line-height: 1.2; }
+  .section-intro { font-size: 15px; color: var(--ink-2); max-width: 600px; line-height: 1.75; margin-bottom: 2.5rem; }
+
+  /* SKILLS */
+  .skills-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+  .skill-card { background: var(--surface-2); border-radius: var(--radius); padding: 1.25rem; border: 0.5px solid var(--border); }
+  .skill-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 0.75rem; }
+  .skill-icon.blue { background: var(--accent-light); }
+  .skill-icon.green { background: var(--accent-2-light); }
+  .skill-icon.purple { background: var(--accent-3-light); }
+  .skill-icon.amber { background: #fef3c7; }
+  .skill-name { font-size: 14px; font-weight: 500; color: var(--ink); margin-bottom: 6px; }
+  .skill-desc { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0.75rem; }
+  .pill { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 20px; background: var(--surface); border: 0.5px solid var(--border-strong); color: var(--ink-2); }
+
+  /* TAGS */
+  .project-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; padding: 3px 10px; border-radius: 20px; margin-bottom: 4px; width: fit-content; }
+  .tag-blue { background: var(--accent-light); color: var(--accent); }
+  .tag-green { background: var(--accent-2-light); color: var(--accent-2); }
+  .tag-purple { background: var(--accent-3-light); color: var(--accent-3); }
+  .tag-amber { background: #fef3c7; color: #92400e; }
+  .tag-coral { background: #fff1ee; color: #9a3012; }
+
+  /* EVENT ARCHITECTURE */
+  .arch-wrap { overflow-x: auto; padding-bottom: 1rem; }
+  .arch-table { border-collapse: collapse; width: 100%; min-width: 700px; font-size: 12.5px; }
+  .arch-table th { background: var(--ink); color: #fff; font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; padding: 10px 14px; text-align: left; white-space: nowrap; }
+  .arch-table th:first-child { border-radius: var(--radius) 0 0 0; }
+  .arch-table th:last-child { border-radius: 0 var(--radius) 0 0; }
+  .arch-table td { padding: 9px 14px; border-bottom: 0.5px solid var(--border); color: var(--ink-2); vertical-align: top; line-height: 1.4; }
+  .arch-table tr:last-child td { border-bottom: none; }
+  .arch-table tr:hover td { background: var(--surface-2); }
+  .arch-table .event-name { font-family: 'Courier New', monospace; font-size: 12px; color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .arch-table .page-badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 20px; white-space: nowrap; }
+  .badge-home { background: #fef3c7; color: #92400e; }
+  .badge-plp { background: var(--accent-light); color: var(--accent); }
+  .badge-pdp { background: var(--accent-3-light); color: var(--accent-3); }
+  .badge-cart { background: var(--accent-2-light); color: var(--accent-2); }
+  .badge-checkout { background: #fff1ee; color: #9a3012; }
+  .badge-customize { background: #f3e8ff; color: #6b21a8; }
+  .param-list { display: flex; flex-wrap: wrap; gap: 4px; }
+  .param { font-size: 10.5px; font-family: 'Courier New', monospace; background: var(--surface-2); border: 0.5px solid var(--border-strong); padding: 1px 6px; border-radius: 4px; color: var(--ink-2); white-space: nowrap; }
+  .param.custom { background: #eff4ff; border-color: #bfdbfe; color: #1e40af; }
+
+  /* AUDIT VIZ */
+  .audit-grid { display: grid; grid-template-columns: 280px 1fr; gap: 2rem; align-items: start; }
+  .audit-donut-wrap { background: var(--surface-2); border-radius: var(--radius-lg); padding: 1.5rem; border: 0.5px solid var(--border); text-align: center; }
+  .donut-svg { width: 180px; height: 180px; margin: 0 auto 1rem; display: block; }
+  .donut-legend { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+  .legend-item { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .legend-label { color: var(--ink-2); flex: 1; }
+  .legend-val { font-weight: 600; color: var(--ink); font-size: 14px; }
+  .legend-pct { font-size: 11px; color: var(--ink-3); }
+
+  .audit-detail { display: flex; flex-direction: column; gap: 1rem; }
+  .audit-block { background: var(--surface); border-radius: var(--radius); border: 0.5px solid var(--border); padding: 1.25rem; }
+  .audit-block-title { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .audit-block-title .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .audit-block p { font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+  .audit-block ul { list-style: none; display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+  .audit-block li { font-size: 12.5px; color: var(--ink-2); padding-left: 1rem; position: relative; line-height: 1.5; }
+  .audit-block li::before { content: '→'; position: absolute; left: 0; color: var(--accent); font-size: 11px; top: 1px; }
+  .audit-stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-top: 0.75rem; }
+  .audit-stat { background: var(--surface-2); border-radius: var(--radius); padding: 0.75rem; text-align: center; }
+  .audit-stat-num { font-family: 'DM Serif Display', serif; font-size: 1.6rem; color: var(--accent); display: block; line-height: 1; }
+  .audit-stat-label { font-size: 11px; color: var(--ink-3); margin-top: 2px; line-height: 1.3; }
+
+  /* CASE STUDIES */
+  .case-study { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; align-items: start; padding: 2.5rem 0; border-bottom: 0.5px solid var(--border); }
+  .case-study:last-child { border-bottom: none; }
+  .case-meta { display: flex; flex-direction: column; gap: 1rem; }
+  .case-number { font-family: 'DM Serif Display', serif; font-size: 4rem; color: var(--surface-3); line-height: 1; margin-bottom: -0.5rem; }
+  .case-title { font-size: 1.35rem; font-weight: 600; color: var(--ink); line-height: 1.3; }
+  .case-context { font-size: 13.5px; color: var(--ink-2); line-height: 1.6; }
+  .case-content { display: flex; flex-direction: column; gap: 1.25rem; }
+  .case-block { background: var(--surface-2); border-radius: var(--radius); padding: 1.25rem; border: 0.5px solid var(--border); }
+  .case-block-label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 0.5rem; }
+  .case-block p { font-size: 13.5px; color: var(--ink-2); line-height: 1.65; }
+  .case-block ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .case-block li { font-size: 13.5px; color: var(--ink-2); padding-left: 1rem; position: relative; line-height: 1.5; }
+  .case-block li::before { content: '→'; position: absolute; left: 0; color: var(--accent); font-size: 12px; }
+  .outcome-pill { display: inline-flex; align-items: center; gap: 5px; background: var(--accent-2-light); color: var(--accent-2); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 20px; margin-right: 6px; margin-bottom: 6px; }
+
+  /* CODE BLOCK */
+  .code-block { background: #0f1117; border-radius: var(--radius); padding: 1.25rem 1.5rem; font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.7; overflow-x: auto; margin-top: 0.75rem; }
+  .code-block .c-key { color: #93c5fd; }
+  .code-block .c-str { color: #86efac; }
+  .code-block .c-num { color: #fca5a5; }
+  .code-block .c-comment { color: #6b7280; font-style: italic; }
+  .code-block .c-bracket { color: #fcd34d; }
+
+  /* APPROACH */
+  .approach-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+  .approach-step { padding: 1.5rem; border-radius: var(--radius-lg); border: 0.5px solid var(--border); background: var(--surface); }
+  .step-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--accent); }
+  .step-title { font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 0.5rem; }
+  .step-desc { font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+
+  /* TOOLS */
+  .tools-section { background: var(--surface-2); border-radius: var(--radius-lg); padding: 2rem; border: 0.5px solid var(--border); }
+  .tools-group { margin-bottom: 1.5rem; }
+  .tools-group:last-child { margin-bottom: 0; }
+  .tools-group-label { font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.6rem; }
+  .tools-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tool-chip { font-size: 13px; font-weight: 500; padding: 5px 12px; border-radius: var(--radius); background: var(--surface); border: 0.5px solid var(--border-strong); color: var(--ink-2); }
+
+  /* CONTACT */
+  .contact-box { background: var(--accent); border-radius: var(--radius-lg); padding: 3.5rem; text-align: center; color: #fff; }
+  .contact-box h2 { font-family: 'DM Serif Display', serif; font-size: 2rem; margin-bottom: 1rem; color: #fff; }
+  .contact-box p { font-size: 15px; opacity: 0.85; max-width: 460px; margin: 0 auto 2rem; line-height: 1.7; }
+  .contact-links { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+  .contact-btn { display: inline-flex; align-items: center; gap: 8px; padding: 0.7rem 1.5rem; border-radius: var(--radius); font-size: 14px; font-weight: 500; text-decoration: none; transition: all 0.15s; }
+  .contact-btn-white { background: #fff; color: var(--accent); }
+  .contact-btn-white:hover { background: #f0f4ff; }
+  .contact-btn-outline { background: rgba(255,255,255,0.12); color: #fff; border: 0.5px solid rgba(255,255,255,0.3); }
+  .contact-btn-outline:hover { background: rgba(255,255,255,0.2); }
+
+  footer { border-top: 0.5px solid var(--border); padding: 2rem; text-align: center; font-size: 13px; color: var(--ink-3); }
+
+  @media (max-width: 768px) {
+    .hero { grid-template-columns: 1fr; gap: 2.5rem; padding: 3rem 1.5rem 2.5rem; }
+    .case-study { grid-template-columns: 1fr; }
+    .approach-grid { grid-template-columns: 1fr; }
+    .audit-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .page { padding: 0 1.25rem; }
+    section { padding: 3rem 0; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="#" class="nav-logo">Daniela Rodríguez</a>
+    <ul class="nav-links">
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#architecture">Event architecture</a></li>
+      <li><a href="#audit">GTM audit</a></li>
+      <li><a href="#pixels">Pixel &amp; conversions</a></li>
+      <li><a href="#case-studies">Case studies</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div>
+    <p class="hero-eyebrow">Measurement Strategy · Analytics Implementation · Data Governance</p>
+    <h1 class="hero-name">Daniela<br>Rodríguez</h1>
+    <p class="hero-title">Measurement Strategy &amp; Analytics Implementation</p>
+    <p class="hero-bio">I connect technical measurement with business strategy. I define what should be tracked, design the data layer architecture, write the specs, validate every event, and build the governance systems that keep measurement trustworthy at scale — across ecommerce, personalization, paid media, and multi-unit platforms.</p>
+    <div class="hero-cta">
+      <a href="#architecture" class="btn btn-primary">See my tracking architecture</a>
+      <a href="#contact" class="btn btn-ghost">Get in touch</a>
+    </div>
+  </div>
+  <div class="hero-card">
+    <div class="stat-row">
+      <div class="stat-box">
+        <span class="stat-num">205</span>
+        <span class="stat-label">GTM tags audited &amp; classified</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-num">8+</span>
+        <span class="stat-label">Business units tracked</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-num">7</span>
+        <span class="stat-label">Page types with full event specs</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-num">GA4</span>
+        <span class="stat-label">Full ecommerce migration led</span>
+      </div>
+    </div>
+    <div class="availability">
+      <div class="dot-green"></div>
+      Open to senior analytics &amp; martech leadership roles
+    </div>
+  </div>
+</div>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="page">
+    <p class="section-label">Core competencies</p>
+    <h2 class="section-title">What I bring to the table</h2>
+    <p class="section-intro">My work sits at the intersection of strategy, implementation, and governance — I define what to measure, build the spec, validate every event in DevTools, and document it so any team can maintain it.</p>
+    <div class="skills-grid">
+      <div class="skill-card">
+        <div class="skill-icon blue">📊</div>
+        <p class="skill-name">GA4 &amp; Tag Management</p>
+        <p class="skill-desc">Full GA4 ecommerce implementation including standard and custom events, custom dimensions, conversion tracking, and DebugView QA across complex multi-unit environments.</p>
+        <div class="pill-group"><span class="pill">GA4</span><span class="pill">GTM</span><span class="pill">DebugView</span><span class="pill">Ecommerce</span><span class="pill">Custom dims</span></div>
+      </div>
+      <div class="skill-card">
+        <div class="skill-icon green">🔎</div>
+        <p class="skill-name">Data Layer Architecture</p>
+        <p class="skill-desc">Designing structured data layer schemas with business-unit parameters, ecommerce objects, and custom identifiers that support cross-unit filtering and segment-level analysis.</p>
+        <div class="pill-group"><span class="pill">Data layer design</span><span class="pill">Event taxonomy</span><span class="pill">Ecommerce objects</span></div>
+      </div>
+      <div class="skill-card">
+        <div class="skill-icon purple">🔬</div>
+        <p class="skill-name">Technical QA &amp; Validation</p>
+        <p class="skill-desc">End-to-end tracking validation using Chrome DevTools, network inspector, GTM Preview, GA4 real-time — including SPA flows, CMP consent layers, and cross-domain scenarios.</p>
+        <div class="pill-group"><span class="pill">DevTools</span><span class="pill">GTM Preview</span><span class="pill">Network requests</span><span class="pill">SPA QA</span></div>
+      </div>
+      <div class="skill-card">
+        <div class="skill-icon amber">🗺️</div>
+        <p class="skill-name">Tracking Strategy &amp; Spec Writing</p>
+        <p class="skill-desc">Translating business questions into structured measurement requirements: event names, parameters, data layer specs, trigger logic, and developer handoff documentation.</p>
+        <div class="pill-group"><span class="pill">Spec writing</span><span class="pill">Naming conventions</span><span class="pill">Requirements</span></div>
+      </div>
+      <div class="skill-card">
+        <div class="skill-icon blue">💰</div>
+        <p class="skill-name">Paid Media Measurement</p>
+        <p class="skill-desc">Pixel QA and conversion tracking across Google Ads, Meta, and Microsoft Ads. UTM governance, cross-domain linking, _gl parameter validation, and attribution integrity.</p>
+        <div class="pill-group"><span class="pill">Google Ads</span><span class="pill">Meta Pixel</span><span class="pill">Microsoft Ads</span><span class="pill">UTMs</span></div>
+      </div>
+      <div class="skill-card">
+        <div class="skill-icon green">👥</div>
+        <p class="skill-name">Governance &amp; Team Enablement</p>
+        <p class="skill-desc">Building GTM audit frameworks, tag ownership classification, intake processes, and documentation systems — and training analytics and QA teams to maintain them.</p>
+        <div class="pill-group"><span class="pill">Tag audits</span><span class="pill">Confluence/Loop</span><span class="pill">Team training</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EVENT ARCHITECTURE -->
+<section id="architecture">
+  <div class="page">
+    <p class="section-label">Tracking spec · Real work sample</p>
+    <h2 class="section-title">Ecommerce event architecture</h2>
+    <p class="section-intro">Below is a representative sample of the event taxonomy I designed for a specialty ecommerce unit — mapping GA4 events to page types, with the data layer parameters required at each touchpoint. Business identifiers and custom parameters are defined to support cross-unit filtering in GA4.</p>
+
+    <div class="arch-wrap">
+      <table class="arch-table">
+        <thead>
+          <tr>
+            <th>Page</th>
+            <th>GA4 event</th>
+            <th>Description</th>
+            <th>Custom parameters</th>
+            <th>Ecommerce object</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="page-badge badge-home">Home</span></td>
+            <td><span class="event-name">page_view_custom</span></td>
+            <td>Page is loaded</td>
+            <td><div class="param-list"><span class="param custom">pageType</span><span class="param custom">businessUnit</span><span class="param custom">schoolID</span><span class="param">pageReferrer</span></div></td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td><span class="page-badge badge-home">Home</span></td>
+            <td><span class="event-name">select_content</span></td>
+            <td>User clicks category, sport, or brand</td>
+            <td><div class="param-list"><span class="param custom">contentGroup</span><span class="param">clickText</span></div></td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td><span class="page-badge badge-plp">PLP</span></td>
+            <td><span class="event-name">view_item_list</span></td>
+            <td>Product listing page loads</td>
+            <td><div class="param-list"><span class="param custom">pageType</span><span class="param custom">businessUnit</span><span class="param custom">schoolID</span><span class="param">item_list_name</span></div></td>
+            <td>items[ ] array</td>
+          </tr>
+          <tr>
+            <td><span class="page-badge badge-plp">PLP</span></td>
+            <td><span class="event-name">filter_carousel</span></td>
+            <td>Filter carousel interaction</td>
+            <td><div class="param-list"><span class="param custom">filterType</span><span class="param custom">filterValue</span></div></td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td><span class="page-badge badge-pdp">PDP</span></td>
+            <td><span class="event-name">view_item</span></td>
+            <td>Product detail page loads</td>
+            <td><div class="param-list"><span class="param custom">pageType</span><span class="param custom">businessUnit</span><span class="param custom">schoolID</span></div></td>
+            <td>items[ ] + price + currency</td>
+          </tr>
+          <tr>
+            <td><span class="page-badge badge-pdp">PDP</span></td>
+            <td><span class="event-name">add_to_cart</span></td>
+            <td>Add to cart button clicked</td>
+            <td><div class="param-list"><span class="param custom">personalization</span><span class="param custom">personalization_type</span><span class="param">item_variant</span><span class="param">item_size</span><span class="param">item_color</span></div></td>
+            <td>items[ ] + value + currency</td>
+          </tr>
+          <tr>
+            <td><span class="page-badge badge-customize">Customize</span></td>
+            <td><span class="event-name">personalization_modal</span></td>
+            <td>Personalization modal appears</td>
+            <td><div class="param-list"><span class="param custom">modalType</span><span class="param custom">modalName</span><span class="param">clickText</span></div></td>
+            <td>items[ ] persisted</td>
+          </tr>
+          <tr>
+            <td><span class="page-badge badge-customize">Customize</span></td>
+            <td><span class="event-name">personalization_complete</span></td>
+            <td>Apply button clicked in modal</td>
+            <td><div class="param-list"><span class="param custom">modalType</span><span class="param custom">modalName</span><span class="param custom">personalization_type</span></div></td>
+            <td>items[ ] + decorations</td>
+          </tr>
+          <tr>
+            <td><span class="page-badge badge-cart">Cart</span></td>
+            <td><span class="event-name">view_cart</span></td>
+            <td>Cart page loads</td>
+            <td><div class="param-list"><span class="param custom">businessUnit</span><span class="param custom">pageType</span><span class="param custom">schoolID</span></div></td>
+            <td>Full items[ ] + value + currency</td>
+          </tr>
+          <tr>
+            <td><span class="page-badge badge-cart">Cart</span></td>
+            <td><span class="event-name">remove_from_cart</span></td>
+            <td>Item removed from cart</td>
+            <td><div class="param-list"><span class="param custom">personalization</span><span class="param">item_decorations</span></div></td>
+            <td>items[ ] removed</td>
+          </tr>
+          <tr>
+            <td><span class="page-badge badge-checkout">Checkout</span></td>
+            <td><span class="event-name">begin_checkout</span></td>
+            <td>Checkout initiated</td>
+            <td><div class="param-list"><span class="param custom">productLine</span><span class="param">coupon</span><span class="param">shipping</span></div></td>
+            <td>items[ ] + value + discount</td>
+          </tr>
+          <tr>
+            <td><span class="page-badge badge-checkout">Checkout</span></td>
+            <td><span class="event-name">add_payment_info</span></td>
+            <td>Payment method selected</td>
+            <td><div class="param-list"><span class="param custom">payment_type</span><span class="param custom">payment_plan</span><span class="param custom">service_fee_type</span></div></td>
+            <td>items[ ] + value</td>
+          </tr>
+          <tr>
+            <td><span class="page-badge badge-checkout">Checkout</span></td>
+            <td><span class="event-name">purchase</span></td>
+            <td>Order confirmed</td>
+            <td><div class="param-list"><span class="param custom">businessUnit</span><span class="param custom">productLine</span><span class="param custom">schoolID</span><span class="param">transaction_id</span><span class="param">tax</span><span class="param">shipping</span></div></td>
+            <td>Full items[ ] + revenue</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:1.5rem; background:var(--surface-2); border-radius:var(--radius); padding:1.25rem; border:0.5px solid var(--border);">
+      <p style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:var(--ink-3); margin-bottom:0.75rem;">Sample data layer push — personalization complete</p>
+      <div class="code-block">
+        <span class="c-comment">// personalization_complete — fired when user applies artwork selection</span><br>
+        window.dataLayer.push<span class="c-bracket">({</span><br>
+        &nbsp;&nbsp;<span class="c-key">'event'</span>: <span class="c-str">'personalization_complete'</span>,<br>
+        &nbsp;&nbsp;<span class="c-key">'pageType'</span>: <span class="c-str">'customize_page'</span>,<br>
+        &nbsp;&nbsp;<span class="c-key">'businessUnit'</span>: <span class="c-str">'{{businessUnit}}'</span>,<br>
+        &nbsp;&nbsp;<span class="c-key">'schoolID'</span>: <span class="c-str">'{{schoolID}}'</span>,<br>
+        &nbsp;&nbsp;<span class="c-key">'modalType'</span>: <span class="c-str">'personalization'</span>,<br>
+        &nbsp;&nbsp;<span class="c-key">'modalName'</span>: <span class="c-str">'Personalize Line 1/Line 2/Line 3'</span>,<br>
+        &nbsp;&nbsp;<span class="c-key">'ecommerce'</span>: <span class="c-bracket">{</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="c-key">'currency'</span>: <span class="c-str">'USD'</span>,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="c-key">'value'</span>: <span class="c-num">49.99</span>,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="c-key">'personalization'</span>: <span class="c-num">true</span>,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="c-key">'personalization_type'</span>: <span class="c-str">'text_line'</span>,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="c-key">'items'</span>: <span class="c-bracket">[{</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-key">'item_id'</span>: <span class="c-str">'SKU-0042'</span>,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-key">'item_name'</span>: <span class="c-str">'Custom Spirit Tee'</span>,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-key">'item_category'</span>: <span class="c-str">'Apparel'</span>,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-key">'item_decorations'</span>: <span class="c-str">'screen_print'</span>,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-key">'price'</span>: <span class="c-num">49.99</span>,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-key">'quantity'</span>: <span class="c-num">1</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="c-bracket">}]</span><br>
+        &nbsp;&nbsp;<span class="c-bracket">}</span><br>
+        <span class="c-bracket">});</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GTM AUDIT -->
+<section id="audit">
+  <div class="page">
+    <p class="section-label">Tag governance · Real audit sample</p>
+    <h2 class="section-title">GTM ownership audit: 205 tags classified</h2>
+    <p class="section-intro">I designed and executed a full audit of a production GTM container to map tag ownership between the IT/data-layer team and the GTM team — giving leadership a clear picture of implementation complexity, risk surface, and maintenance responsibility.</p>
+
+    <div class="audit-grid">
+      <div class="audit-donut-wrap">
+        <svg class="donut-svg" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+          <!-- donut: IT DL 69% = 248.4deg, GTM 28.8% = 103.7deg, Hybrid 2.2% = 7.9deg -->
+          <!-- circumference of r=70 circle = 439.8 -->
+          <circle cx="90" cy="90" r="70" fill="none" stroke="#e5e7eb" stroke-width="28"/>
+          <!-- IT Data Layer: 69% -->
+          <circle cx="90" cy="90" r="70" fill="none" stroke="#1d4ed8" stroke-width="28"
+            stroke-dasharray="303.5 136.3" stroke-dashoffset="0" transform="rotate(-90 90 90)"/>
+          <!-- GTM Managed: 28.8% -->
+          <circle cx="90" cy="90" r="70" fill="none" stroke="#0f6e56" stroke-width="28"
+            stroke-dasharray="126.7 313.1" stroke-dashoffset="-303.5" transform="rotate(-90 90 90)"/>
+          <!-- Hybrid: 2.2% -->
+          <circle cx="90" cy="90" r="70" fill="none" stroke="#7c3aed" stroke-width="28"
+            stroke-dasharray="9.7 430.1" stroke-dashoffset="-430.2" transform="rotate(-90 90 90)"/>
+          <text x="90" y="84" text-anchor="middle" font-family="'DM Serif Display', serif" font-size="26" fill="#1a1a1a">184</text>
+          <text x="90" y="102" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#888">active tags</text>
+        </svg>
+        <div class="donut-legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#1d4ed8"></div>
+            <span class="legend-label">IT Data Layer Managed</span>
+            <span class="legend-val">127</span>
+            <span class="legend-pct">69%</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#0f6e56"></div>
+            <span class="legend-label">GTM Managed</span>
+            <span class="legend-val">53</span>
+            <span class="legend-pct">28.8%</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#7c3aed"></div>
+            <span class="legend-label">Hybrid</span>
+            <span class="legend-val">4</span>
+            <span class="legend-pct">2.2%</span>
+          </div>
+        </div>
+        <div style="margin-top:1rem; font-size:11px; color:var(--ink-3); text-align:left; line-height:1.5;">
+          19 infrastructure/config tags excluded (GA4 config, consent management, base pixels, conversion linker).
+        </div>
+      </div>
+
+      <div class="audit-detail">
+        <div class="audit-block">
+          <p class="audit-block-title"><span class="dot" style="background:#1d4ed8"></span> IT Data Layer Managed — 127 tags (69%)</p>
+          <p>Tags that rely on custom dataLayer events pushed by the development team. Firing triggers are custom event names; data is passed via dataLayer variables rather than GTM DOM/click selectors.</p>
+          <ul>
+            <li>All ecommerce events (view_item, add_to_cart, begin_checkout, purchase)</li>
+            <li>Designer and builder flow steps across product lines</li>
+            <li>Cart checkout funnel events (viewCart, viewSignIn, viewBillingAndShipping, addPaymentInfo, addShippingInfo)</li>
+            <li>Cross-sell and GWP interaction events</li>
+            <li>Paid media conversion pixels (Google Ads, Microsoft, Meta, Attentive)</li>
+          </ul>
+        </div>
+
+        <div class="audit-block">
+          <p class="audit-block-title"><span class="dot" style="background:#0f6e56"></span> GTM Managed — 53 tags (28.8%)</p>
+          <p>Tags fully managed by the analytics/GTM team using click, link click, DOM, visibility, or page URL triggers — no custom dataLayer push required from development.</p>
+          <ul>
+            <li>Navigation menu and submenu interactions</li>
+            <li>Homepage hero, gallery, promo bar, and section clicks</li>
+            <li>PLP ring selections, filter dropdowns, jewelry carousels</li>
+            <li>Video events (YouTube built-in triggers)</li>
+            <li>Affiliation modal interactions and form submissions</li>
+          </ul>
+        </div>
+
+        <div class="audit-block">
+          <p class="audit-block-title"><span class="dot" style="background:#7c3aed"></span> Key audit finding: ownership clarity enables faster delivery</p>
+          <p>Before this audit, tracking requests were routed inconsistently — some GTM-manageable items were sent to development, creating backlog. After classification, teams could self-route requests. GTM-manageable items went directly to the analytics team; dataLayer-dependent items included a spec with clear developer requirements and acceptance criteria.</p>
+        </div>
+
+        <div class="audit-block">
+          <p class="audit-block-title">Audit methodology</p>
+          <ul>
+            <li>Exported full GTM container and cross-referenced against data layer tracking spec</li>
+            <li>Classified each tag by trigger type: custom event = IT DL, click/DOM/page = GTM</li>
+            <li>Flagged Hybrid when GTM trigger + dataLayer variables were both required</li>
+            <li>Excluded 19 infrastructure tags (config, consent, base pixels) from primary %</li>
+            <li>Identified 2 paused tags for deprecation review</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:1.5rem;">
+      <div class="audit-stat-row">
+        <div class="audit-stat">
+          <span class="audit-stat-num">205</span>
+          <span class="audit-stat-label">Total tags in container</span>
+        </div>
+        <div class="audit-stat">
+          <span class="audit-stat-num">203</span>
+          <span class="audit-stat-label">Active tags</span>
+        </div>
+        <div class="audit-stat">
+          <span class="audit-stat-num">19</span>
+          <span class="audit-stat-label">Infrastructure tags excluded</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CASE STUDIES -->
+<section id="case-studies">
+  <div class="page">
+    <p class="section-label">Deep dives</p>
+    <h2 class="section-title">Case studies</h2>
+    <p class="section-intro">Three representative challenges that show how I work — from problem definition to implementation to governance and outcome.</p>
+
+    <!-- Case 1 -->
+    <div class="case-study">
+      <div class="case-meta">
+        <div class="case-number">01</div>
+        <span class="project-tag tag-blue">Event architecture · GA4</span>
+        <h3 class="case-title">Designing a full ecommerce tracking spec for a specialty product unit with personalization flows</h3>
+        <p class="case-context">A specialty ecommerce unit with a complex UX — browse → customize → personalize → cart → checkout — had no standardized GA4 event schema. Ecommerce data existed in the platform but was inconsistent and couldn't be cross-referenced with business unit or product line dimensions.</p>
+      </div>
+      <div class="case-content">
+        <div class="case-block">
+          <p class="case-block-label">The challenge</p>
+          <p>The unit had a multi-step product customization flow including artwork selection, personalization modals (text lines, names, numbers), and a separate customize page — none of which was tracked in a structured way. The ecommerce object schema needed to include decoration type, personalization flag, and item-level attributes to answer questions from product, UX, and marketing teams.</p>
+        </div>
+        <div class="case-block">
+          <p class="case-block-label">My approach</p>
+          <ul>
+            <li>Mapped 7 page types, 20+ events, and all required data layer variables</li>
+            <li>Defined custom parameters: <code style="font-size:11px;background:var(--surface-2);padding:1px 5px;border-radius:4px;">personalization</code>, <code style="font-size:11px;background:var(--surface-2);padding:1px 5px;border-radius:4px;">personalization_type</code>, <code style="font-size:11px;background:var(--surface-2);padding:1px 5px;border-radius:4px;">item_decorations</code></li>
+            <li>Structured the add_to_cart and purchase objects to carry decoration and variant data</li>
+            <li>Defined modal events (personalization_modal, personalization_complete) to track funnel drop-off</li>
+            <li>Created the full spec as a documented tracking sheet for developer handoff</li>
+            <li>Validated each event in GTM Preview + GA4 DebugView before production</li>
+          </ul>
+        </div>
+        <div class="case-block">
+          <p class="case-block-label">Outcomes</p>
+          <div>
+            <span class="outcome-pill">✓ 20+ events defined &amp; documented</span>
+            <span class="outcome-pill">✓ Personalization funnel fully tracked</span>
+            <span class="outcome-pill">✓ Product &amp; UX teams unblocked</span>
+            <span class="outcome-pill">✓ Dev handoff spec created</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Case 2 -->
+    <div class="case-study">
+      <div class="case-meta">
+        <div class="case-number">02</div>
+        <span class="project-tag tag-green">GTM audit · Governance</span>
+        <h3 class="case-title">Auditing 205 GTM tags to establish ownership, reduce routing friction, and surface implementation gaps</h3>
+        <p class="case-context">A production GTM container had grown organically over years — 205 tags with no formal ownership model. Analytics requests were routed inconsistently, some to development unnecessarily, others implemented without data layer support that was actually required.</p>
+      </div>
+      <div class="case-content">
+        <div class="case-block">
+          <p class="case-block-label">The challenge</p>
+          <p>No one had a clear view of which tags were owned by the analytics team versus IT/development, which tags depended on dataLayer pushes, or which were paused and candidates for removal. This created delivery delays, unclear accountability, and no baseline for future audits.</p>
+        </div>
+        <div class="case-block">
+          <p class="case-block-label">My approach</p>
+          <ul>
+            <li>Exported full GTM container and built a structured audit model</li>
+            <li>Created a classification framework: IT Data Layer Managed, GTM Managed, Hybrid</li>
+            <li>Classified all 205 tags by trigger type, variable usage, and dataLayer dependency</li>
+            <li>Excluded 19 infrastructure tags from primary % with documented rationale</li>
+            <li>Cross-referenced every tag against the existing data layer tracking spec</li>
+            <li>Documented findings in a shareable dashboard with methodology and scope notes</li>
+          </ul>
+        </div>
+        <div class="case-block">
+          <p class="case-block-label">Outcomes</p>
+          <div>
+            <span class="outcome-pill">✓ 69% IT DL · 28.8% GTM · 2.2% Hybrid</span>
+            <span class="outcome-pill">✓ Ownership model established</span>
+            <span class="outcome-pill">✓ Request routing improved</span>
+            <span class="outcome-pill">✓ 2 paused tags flagged for cleanup</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Case 3 -->
+    <div class="case-study">
+      <div class="case-meta">
+        <div class="case-number">03</div>
+        <span class="project-tag tag-purple">SPA · CMP · Cross-domain</span>
+        <h3 class="case-title">Resolving compounding tracking failures in a consent-managed, SPA checkout with cross-domain attribution</h3>
+        <p class="case-context">A redesigned checkout experience introduced three simultaneous tracking failures: SPA navigation wasn't firing page views correctly, OneTrust was blocking pixels before consent, and cross-domain sessions were breaking the _gl parameter — causing attribution to collapse between domains.</p>
+      </div>
+      <div class="case-content">
+        <div class="case-block">
+          <p class="case-block-label">The challenge</p>
+          <p>Each issue masked the others. Page view deduplication issues made it look like consent was dropping events. Cross-domain link decoration wasn't persisting, so even correctly fired events were losing session context between the product builder domain and the checkout domain. Paid media attribution was particularly affected.</p>
+        </div>
+        <div class="case-block">
+          <p class="case-block-label">My approach</p>
+          <ul>
+            <li>Isolated each failure independently using GTM Preview, DevTools, and network inspector</li>
+            <li>Implemented history change triggers + page_view_custom for SPA-aware tracking</li>
+            <li>Audited OneTrust consent category assignments tag by tag</li>
+            <li>Validated _gl parameter persistence across domains using live network requests</li>
+            <li>Documented dev requirements for dataLayer variable persistence across route changes</li>
+            <li>Created a reusable SPA + CMP QA checklist for future releases</li>
+          </ul>
+        </div>
+        <div class="case-block">
+          <p class="case-block-label">Outcomes</p>
+          <div>
+            <span class="outcome-pill">✓ Accurate session data restored</span>
+            <span class="outcome-pill">✓ Cross-domain attribution fixed</span>
+            <span class="outcome-pill">✓ Consent-compliant pixel firing</span>
+            <span class="outcome-pill">✓ SPA QA checklist created</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- APPROACH -->
+<section id="approach">
+  <div class="page">
+    <p class="section-label">How I work</p>
+    <h2 class="section-title">My approach to measurement</h2>
+    <p class="section-intro">I treat tracking like a product. It needs a spec, an owner, a QA process, and documentation — not just a tag in GTM that works today and breaks silently next sprint.</p>
+    <div class="approach-grid">
+      <div class="approach-step">
+        <p class="step-label">Define</p>
+        <p class="step-title">Start with the business question</p>
+        <p class="step-desc">Every spec starts with what a team needs to know — not what events technically fire. I translate business needs into measurement requirements before any implementation begins.</p>
+      </div>
+      <div class="approach-step">
+        <p class="step-label">Architect</p>
+        <p class="step-title">Design the data layer first</p>
+        <p class="step-desc">I define the full event schema — event names, parameters, data layer structure, and developer responsibilities — before anything goes into GTM. The spec is the source of truth.</p>
+      </div>
+      <div class="approach-step">
+        <p class="step-label">Validate</p>
+        <p class="step-title">Trust, but verify every event</p>
+        <p class="step-desc">GTM Preview, GA4 DebugView, DevTools network inspector, and real-time reports — all before production. I don't sign off on implementations I haven't validated end-to-end.</p>
+      </div>
+      <div class="approach-step">
+        <p class="step-label">Classify</p>
+        <p class="step-title">Establish ownership clearly</p>
+        <p class="step-desc">I audit containers to classify what's GTM-managed vs. data-layer-dependent — so every team knows what they own, what they can change, and what requires a developer.</p>
+      </div>
+      <div class="approach-step">
+        <p class="step-label">Document</p>
+        <p class="step-title">Make it legible to everyone</p>
+        <p class="step-desc">If the knowledge only lives with me, the system is fragile. Every event spec, audit finding, and governance decision gets documented in a format any teammate can read and act on.</p>
+      </div>
+      <div class="approach-step">
+        <p class="step-label">Enable</p>
+        <p class="step-title">Raise the team's analytics fluency</p>
+        <p class="step-desc">I train analysts and QA partners on validation techniques, dataLayer inspection, and how to think about measurement — not just how to use a tool.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TOOLS -->
+<section id="tools">
+  <div class="page">
+    <p class="section-label">Tech stack</p>
+    <h2 class="section-title">Tools &amp; platforms</h2>
+    <div class="tools-section">
+      <div class="tools-group">
+        <p class="tools-group-label">Analytics &amp; tag management</p>
+        <div class="tools-row"><span class="tool-chip">Google Analytics 4</span><span class="tool-chip">Google Tag Manager</span><span class="tool-chip">GA4 DebugView</span><span class="tool-chip">GTM Preview</span><span class="tool-chip">Looker Studio</span></div>
+      </div>
+      <div class="tools-group">
+        <p class="tools-group-label">Paid media &amp; martech</p>
+        <div class="tools-row"><span class="tool-chip">Google Ads</span><span class="tool-chip">Meta Business Manager</span><span class="tool-chip">Microsoft Ads (UET)</span><span class="tool-chip">Attentive</span><span class="tool-chip">Movable Ink</span><span class="tool-chip">Snapchat Pixel</span><span class="tool-chip">TikTok Pixel</span></div>
+      </div>
+      <div class="tools-group">
+        <p class="tools-group-label">QA &amp; validation</p>
+        <div class="tools-row"><span class="tool-chip">Chrome DevTools</span><span class="tool-chip">Network inspector</span><span class="tool-chip">DataLayer inspector</span><span class="tool-chip">OneTrust / CMP</span><span class="tool-chip">GA4 Real-time</span></div>
+      </div>
+      <div class="tools-group">
+        <p class="tools-group-label">Documentation &amp; collaboration</p>
+        <div class="tools-row"><span class="tool-chip">Confluence</span><span class="tool-chip">Microsoft Loop</span><span class="tool-chip">Jira</span><span class="tool-chip">Excel / Sheets</span><span class="tool-chip">Figma (review)</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PIXEL & CONVERSION TRACKING -->
+<section id="pixels">
+  <div class="page">
+    <p class="section-label">Paid media · Real work sample</p>
+    <h2 class="section-title">Pixel installation &amp; conversion tracking</h2>
+    <p class="section-intro">Beyond GA4, I validate and govern paid media pixel implementations across every platform in the stack — ensuring conversion events fire correctly, are consent-compliant, and attribute to the right business unit.</p>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:1.25rem; margin-bottom:2rem;">
+
+      <div class="audit-block" style="background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius-lg); padding:1.5rem;">
+        <p class="audit-block-title" style="font-size:14px; font-weight:600; margin-bottom:0.75rem;">
+          <span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; background:#e8f0fe; border-radius:6px; font-size:14px; margin-right:8px;">G</span>
+          Google Ads — Conversion Tracking
+        </p>
+        <ul>
+          <li>Purchase conversions segmented by business unit (High School, College, Yearbook, Mascot Shop)</li>
+          <li>Separate conversion actions per product line — rings, grad, yearbook, mascot</li>
+          <li>Validated order ID deduplication and revenue value passing</li>
+          <li>MCC remarketing base tag managed separately from conversion tags</li>
+          <li>Conversion linker verified for cross-domain click ID persistence</li>
+        </ul>
+        <div class="pill-group" style="margin-top:0.75rem;">
+          <span class="pill">awct</span><span class="pill">Purchase conversion</span><span class="pill">Order deduplication</span><span class="pill">MCC remarketing</span>
+        </div>
+      </div>
+
+      <div class="audit-block" style="background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius-lg); padding:1.5rem;">
+        <p class="audit-block-title" style="font-size:14px; font-weight:600; margin-bottom:0.75rem;">
+          <span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; background:#f0e6ff; border-radius:6px; font-size:14px; margin-right:8px;">f</span>
+          Meta — Pixel QA &amp; Standard Events
+        </p>
+        <ul>
+          <li>Base pixel fired on performance cookie consent via OneTrust trigger group</li>
+          <li>AddToCart standard event validated against GA4 add_to_cart data layer push</li>
+          <li>Identified mismatched category parameter between Meta pixel and GA4 ecommerce object</li>
+          <li>Consent category correctly mapped to performance cookies, not functional</li>
+        </ul>
+        <div class="pill-group" style="margin-top:0.75rem;">
+          <span class="pill">Base pixel</span><span class="pill">AddToCart</span><span class="pill">OneTrust</span><span class="pill">Standard events</span>
+        </div>
+      </div>
+
+      <div class="audit-block" style="background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius-lg); padding:1.5rem;">
+        <p class="audit-block-title" style="font-size:14px; font-weight:600; margin-bottom:0.75rem;">
+          <span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; background:#e6f0ff; border-radius:6px; font-size:14px; margin-right:8px;">M</span>
+          Microsoft UET — Multi-unit Purchase &amp; Cart
+        </p>
+        <ul>
+          <li>Separate UET tags per business unit: High School, College, Yearbook</li>
+          <li>AddToCart and Purchase events validated per unit with correct purchase_value</li>
+          <li>Base tag managed via consent trigger — fired only on performance consent</li>
+          <li>Revenue variable cross-checked against GA4 purchase value</li>
+        </ul>
+        <div class="pill-group" style="margin-top:0.75rem;">
+          <span class="pill">UET</span><span class="pill">Purchase per unit</span><span class="pill">Revenue validation</span>
+        </div>
+      </div>
+
+      <div class="audit-block" style="background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius-lg); padding:1.5rem;">
+        <p class="audit-block-title" style="font-size:14px; font-weight:600; margin-bottom:0.75rem;">
+          <span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; background:#fff8e6; border-radius:6px; font-size:14px; margin-right:8px;">◎</span>
+          Attentive, Snapchat &amp; TikTok
+        </p>
+        <ul>
+          <li>Attentive auto-installed tag scoped to performance consent trigger group</li>
+          <li>Snapchat base pixel validated — consent-gated correctly</li>
+          <li>TikTok base pixel on selected landing pages (Grad, College, Jacket, Yearbook, Home)</li>
+          <li>All third-party pixels audited against OneTrust category mapping</li>
+        </ul>
+        <div class="pill-group" style="margin-top:0.75rem;">
+          <span class="pill">Attentive</span><span class="pill">Snapchat</span><span class="pill">TikTok</span><span class="pill">Consent-gated</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="background:var(--surface-2); border-radius:var(--radius-lg); padding:1.5rem; border:0.5px solid var(--border);">
+      <p style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:var(--ink-3); margin-bottom:1rem;">My pixel QA process</p>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:1rem;">
+        <div>
+          <p style="font-size:13px; font-weight:600; color:var(--ink); margin-bottom:4px;">1. Network validation</p>
+          <p style="font-size:12.5px; color:var(--ink-2); line-height:1.5;">Inspect network requests in DevTools to confirm pixel fires with correct parameters — not just that GTM says it fired.</p>
+        </div>
+        <div>
+          <p style="font-size:13px; font-weight:600; color:var(--ink); margin-bottom:4px;">2. Consent layer audit</p>
+          <p style="font-size:12.5px; color:var(--ink-2); line-height:1.5;">Verify every pixel is gated to the correct OneTrust category. Performance, functional, and targeting cookies require different trigger logic.</p>
+        </div>
+        <div>
+          <p style="font-size:13px; font-weight:600; color:var(--ink); margin-bottom:4px;">3. Deduplication check</p>
+          <p style="font-size:12.5px; color:var(--ink-2); line-height:1.5;">Confirm conversion events fire exactly once per action — checking for duplicate triggers, stacked tags, or multi-firing on SPA route changes.</p>
+        </div>
+        <div>
+          <p style="font-size:13px; font-weight:600; color:var(--ink); margin-bottom:4px;">4. Value &amp; ID accuracy</p>
+          <p style="font-size:12.5px; color:var(--ink-2); line-height:1.5;">Cross-reference revenue and order ID values between GA4 purchase events and each paid media pixel to ensure reporting consistency.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="page">
+    <div class="contact-box">
+      <h2>Let's work together</h2>
+      <p>Open to senior roles in Measurement Strategy, Analytics Implementation, Marketing Technology, or Data Governance. If your team cares about measurement quality — let's talk.</p>
+      <div class="contact-links">
+        <a href="mailto:daniela.vasquez2994@gmail.com" class="contact-btn contact-btn-white">✉ daniela.vasquez2994@gmail.com</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Daniela Rodríguez · Measurement Strategy &amp; Analytics Implementation</p>
+</footer>
+
+</body>
+</html>
