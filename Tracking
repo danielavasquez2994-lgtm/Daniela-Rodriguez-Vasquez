@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tracking Department · Tracking Sheets</title>
+<style>
+:root{
+  --bg:#F3F4F6; --ink:#111827; --ink2:#6B7280; --line:#D1D5DB; --head:#1F2937;
+  --blue:#2563EB; --blue-soft:#DBEAFE;
+  --red:#DC2626; --red-soft:#FEE2E2;
+  --amber:#B45309; --amber-soft:#FEF3C7;
+  --green:#047857; --green-soft:#D1FAE5;
+  --st1:#E0E7FF; --st2:#DBEAFE; --st3:#CFFAFE; --st4:#FEF3C7; --st5:#FDE68A; --st6:#E9D5FF; --st7:#D1FAE5;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif}
+button{font:inherit;cursor:pointer}
+
+header{background:var(--head);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-size:16px}
+header .spacer{flex:1}
+header button{background:#374151;border:1px solid #4B5563;color:#E5E7EB;border-radius:6px;padding:6px 12px;font-size:13px}
+header button:hover{background:#4B5563}
+#sync{font-size:12px;padding:4px 12px;border-radius:99px;background:#374151;color:#D1D5DB;white-space:nowrap}
+#sync.ok{background:#064E3B;color:#6EE7B7}
+#sync.saving{background:#78350F;color:#FCD34D}
+#sync.local{background:#374151;color:#93C5FD}
+
+nav{background:#fff;border-bottom:2px solid var(--line);padding:0 14px;display:flex;gap:2px;overflow-x:auto}
+nav button{background:none;border:none;padding:11px 15px;font-size:13.5px;font-weight:600;color:var(--ink2);border-bottom:3px solid transparent;white-space:nowrap}
+nav button.active{color:var(--blue);border-bottom-color:var(--blue)}
+nav button:hover{color:var(--ink)}
+
+main{padding:18px 16px 60px}
+.view{display:none}.view.active{display:block}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar h2{font-size:17px;font-weight:700}
+.bar .hint{color:var(--ink2);font-size:12.5px}
+.bar .spacer{flex:1}
+.bar input[type=search]{padding:7px 10px;border:1px solid var(--line);border-radius:6px;min-width:200px}
+.bar select{padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+
+.kmini{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.kmini div{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 14px;font-size:13px}
+.kmini b{font-size:16px;margin-right:5px}
+.kmini .r b{color:var(--red)} .kmini .g b{color:var(--green)} .kmini .a b{color:var(--amber)}
+
+/* ============ Excel-style grid ============ */
+.sheetwrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:6px;max-height:72vh}
+table.sheet{border-collapse:collapse;width:max-content;min-width:100%}
+.sheet th{background:#F9FAFB;border:1px solid var(--line);padding:7px 9px;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;color:#374151;text-align:left;position:sticky;top:0;white-space:nowrap;z-index:2}
+.sheet td{border:1px solid #E5E7EB;padding:0;vertical-align:middle}
+.sheet tbody tr:nth-child(even) td{background:#FCFCFD}
+.sheet input,.sheet select{width:100%;border:none;background:transparent;padding:7px 9px;font:13px/1.4 system-ui,Segoe UI,Arial;outline:none;color:var(--ink)}
+.sheet input:focus,.sheet select:focus{background:#EFF6FF !important;box-shadow:inset 0 0 0 2px var(--blue)}
+.sheet select{appearance:auto;cursor:pointer}
+.sheet input[type=date]{cursor:pointer;min-width:125px}
+.sheet .rownum{background:#F9FAFB;color:#9CA3AF;font-size:11px;text-align:center;min-width:34px;user-select:none;position:relative}
+.sheet tr:nth-child(even) .rownum{background:#F3F4F6}
+.sheet .rownum .del{display:none;position:absolute;inset:0;background:var(--red-soft);color:var(--red);border:none;font-weight:700;font-size:13px}
+.sheet tr:hover .rownum .del{display:block}
+.addrow{margin-top:8px;background:#fff;border:1px dashed var(--line);color:var(--ink2);border-radius:6px;padding:8px 14px;font-size:13px;width:100%;text-align:left}
+.addrow:hover{border-color:var(--blue);color:var(--blue)}
+/* text + calendar combo (for fields that can hold text like TBD) */
+.dcombo{display:flex;align-items:center}
+.dcombo input[type=text]{flex:1}
+.dcombo .cal{background:none;border:none;padding:0 7px;font-size:14px;opacity:.5}
+.dcombo .cal:hover{opacity:1}
+.dcombo input[type=date]{position:absolute;width:0;height:0;opacity:0;pointer-events:none;border:0;padding:0}
+
+/* value-based colors */
+select.stt-Completed{background:var(--green-soft);color:var(--green);font-weight:600}
+select.stt-In\ Progress{background:var(--blue-soft);color:var(--blue);font-weight:600}
+select.stt-Blocked{background:var(--red-soft);color:var(--red);font-weight:600}
+select.stt-Not\ Started{background:#F3F4F6;color:var(--ink2)}
+select.hl-On\ Track{background:var(--green-soft);color:var(--green);font-weight:600}
+select.hl-Needs\ Attention{background:var(--amber-soft);color:var(--amber);font-weight:600}
+select.hl-At\ Risk{background:var(--red-soft);color:var(--red);font-weight:600}
+select.eff-XS{background:#F0FDF4;color:#166534}
+select.eff-S{background:#ECFDF5;color:#047857}
+select.eff-M{background:var(--blue-soft);color:var(--blue)}
+select.eff-L{background:var(--amber-soft);color:var(--amber);font-weight:600}
+select.eff-XL{background:var(--red-soft);color:var(--red);font-weight:700}
+select.stage-s0{background:var(--st1)} select.stage-s1{background:var(--st2)}
+select.stage-s2{background:var(--st3)} select.stage-s3{background:var(--st4)}
+select.stage-s4{background:var(--st5)} select.stage-s5{background:var(--st6)}
+select.stage-s6{background:var(--st7)}
+input.prod-bad{background:var(--red-soft);color:var(--red);font-weight:600}
+input.prod-ok{background:var(--green-soft);color:var(--green);font-weight:600}
+
+/* project tabs */
+.ptabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:0}
+.ptabs button{background:#E5E7EB;border:1px solid var(--line);border-bottom:none;border-radius:6px 6px 0 0;padding:7px 14px;font-size:13px;font-weight:600;color:var(--ink2)}
+.ptabs button.active{background:#fff;color:var(--ink)}
+.ptabs .newp{background:transparent;border-style:dashed;color:var(--blue)}
+.pinfo{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);padding:10px 14px;font-size:13px;border-radius:0 6px 0 0}
+.pinfo input.pname{border:1px solid transparent;border-radius:4px;padding:4px 8px;font:inherit;font-weight:700;font-size:15px;min-width:240px}
+.pinfo input.pname:hover,.pinfo input.pname:focus{border-color:var(--line);outline:none;background:#F9FAFB}
+.pbar{background:#E5E7EB;border-radius:99px;height:9px;width:140px;overflow:hidden}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#10B981);border-radius:99px;transition:width .3s}
+.pinfo .pct{font-weight:700;color:var(--blue)}
+.pinfo .danger{color:var(--red);background:none;border:none;font-size:12.5px;margin-left:auto}
+.pinfo .danger:hover{text-decoration:underline}
+
+/* stage chips */
+.stagechips{display:flex;gap:6px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-top:none;padding:9px 14px;margin-bottom:10px;border-radius:0 0 6px 6px}
+.stagechips button{border:1px solid rgba(0,0,0,.1);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:600;opacity:.85}
+.stagechips button.on{outline:2px solid var(--ink);opacity:1}
+.stagechips button b{margin-left:5px}
+.stagechips .clear{background:#fff;color:var(--ink2);border-style:dashed}
+
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--head);color:#fff;padding:9px 18px;border-radius:99px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+.toast.show{opacity:1}
+.rules{max-width:820px}
+.rules li{background:#fff;border:1px solid var(--line);border-radius:6px;padding:11px 14px;margin-bottom:8px;list-style:none;font-size:13.5px}
+.celebrate{position:fixed;inset:0;pointer-events:none;z-index:98;display:flex;align-items:center;justify-content:center;font-size:70px;opacity:0;transition:.4s}
+.celebrate.show{opacity:1;transform:scale(1.15)}
+.teambar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:12.5px;color:var(--ink2)}
+.teambar span.member{background:#fff;border:1px solid var(--line);border-radius:99px;padding:3px 11px;color:var(--ink)}
+.teambar button{background:none;border:1px dashed var(--line);border-radius:99px;padding:3px 11px;color:var(--blue);font-size:12.5px}
+</style>
+</head>
+<body>
+
+<header>
+  <div><b>Tracking Department</b> · Tracking Sheets</div>
+  <span id="sync">…</span>
+  <div class="spacer"></div>
+  <button onclick="exportJSON()">💾 Backup</button>
+  <button onclick="document.getElementById('impf').click()">📂 Restore</button>
+  <input type="file" id="impf" accept=".json" style="display:none" onchange="importJSON(event)">
+</header>
+
+<nav>
+  <button class="active" data-v="proy" onclick="show('proy')">📋 Projects</button>
+  <button data-v="issues" onclick="show('issues')">🐞 QA Issues</button>
+  <button data-v="master" onclick="show('master')">🗂 Master Program</button>
+  <button data-v="rules" onclick="show('rules')">📖 Governance</button>
+</nav>
+
+<main>
+
+<!-- ================== PROJECTS ================== -->
+<section class="view active" id="view-proy">
+  <div class="bar">
+    <h2>Project tracker</h2>
+    <span class="hint">Type directly into the cells. Date fields open a calendar on click. "In Progress" auto-fills the start date; "Completed" auto-fills the completion date. Everything saves automatically.</span>
+  </div>
+  <div class="ptabs" id="ptabs"></div>
+  <div class="pinfo" id="pinfo"></div>
+  <div class="stagechips" id="stagechips"></div>
+  <div class="bar">
+    <input type="search" id="tsearch" placeholder="🔎 Search tasks…" oninput="renderProjSheet()">
+    <select id="tstat" onchange="renderProjSheet()">
+      <option value="">All statuses</option><option>Not Started</option><option>In Progress</option><option>Blocked</option><option>Completed</option>
+    </select>
+    <label style="font-size:12.5px;color:var(--ink2)"><input type="checkbox" id="hideDone" onchange="renderProjSheet()"> Hide completed</label>
+  </div>
+  <div class="sheetwrap"><table class="sheet" id="projSheet"></table></div>
+  <button class="addrow" onclick="addTaskRow()">+ Add task row</button>
+</section>
+
+<!-- ================== ISSUES ================== -->
+<section class="view" id="view-issues">
+  <div class="bar">
+    <h2>QA Issue Log</h2>
+    <span class="hint">One row = one issue. Everything is editable in the cell.</span>
+    <div class="spacer"></div>
+    <input type="search" id="isearch" placeholder="🔎 Filter…" oninput="renderIssues()">
+  </div>
+  <div class="kmini" id="ikpi"></div>
+  <div class="sheetwrap"><table class="sheet" id="issueSheet"></table></div>
+  <button class="addrow" onclick="addIssueRow()">+ Add issue row</button>
+</section>
+
+<!-- ================== MASTER ================== -->
+<section class="view" id="view-master">
+  <div class="bar">
+    <h2>Master Tracking Program</h2>
+    <span class="hint">One row per initiative. "Last updated" is set automatically when you edit a row. Next Release / ETA accept text (like TBD) — use the 📅 button to pick a date.</span>
+  </div>
+  <div class="kmini" id="mkpi"></div>
+  <div class="sheetwrap"><table class="sheet" id="masterSheet"></table></div>
+  <button class="addrow" onclick="addInitRow()">+ Add initiative</button>
+</section>
+
+<!-- ================== GOVERNANCE ================== -->
+<section class="view" id="view-rules">
+  <div class="bar"><h2>Governance rules</h2></div>
+  <div class="teambar" id="teambar"></div>
+  <ul class="rules" id="rulesList"></ul>
+</section>
+
+</main>
+<div class="toast" id="toast"></div>
+<div class="celebrate" id="celebrate">🎉</div>
+
+<script>
+/* ============================================================
+   DATA — migrated from Tracking_Department_Enterprise_System_v3 (version 1).xlsb
+   ============================================================ */
+const STAGES = ["Measurement Planning","Tracking Infrastructure","Data Layer Validation","Tracking Implementation","Event Validation","Documentation & Governance","Task Closed"];
+const STAGE_COLORS = ["--st1","--st2","--st3","--st4","--st5","--st6","--st7"];
+const SEED = {"projects": [{"name": "BTMS HPP Fixes", "updated": "", "tasks": [{"desc": "Define events · Create event structure", "stage": "Measurement Planning", "owner": "Dani", "effort": "", "status": "Completed", "dep": "", "start": "03/01/26", "eta": "03/02/26", "done": "03/02/26", "notes": "Scope aligned with stakeholders"}, {"desc": "Create tracking sheet · Define parameters and governance rules", "stage": "Measurement Planning", "owner": "Dani", "effort": "", "status": "Completed", "dep": "Measurement Planning", "start": "03/02/26", "eta": "03/04/26", "done": "03/04/26", "notes": "Tracking sheet delivered"}, {"desc": "Implement data layer · Expose variables in HPP", "stage": "Tracking Infrastructure", "owner": "Dev Team", "effort": "", "status": "In Progress", "dep": "Measurement Planning", "start": "03/04/26", "eta": "03/12/26", "done": "", "notes": "Awaiting final support on missing params"}, {"desc": "Validate data layer · QA validation of parameters and structure", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "03/12/26", "eta": "03/13/26", "done": "", "notes": "Validate payment_type, affiliateName, action_type"}, {"desc": "Implement GTM logic · Create tags, triggers, naming, folders", "stage": "Tracking Implementation", "owner": "Hamlet", "effort": "", "status": "Not Started", "dep": "Data Layer Validation", "start": "03/13/26", "eta": "03/15/26", "done": "", "notes": ""}, {"desc": "Run event QA · Validate event firing and parameters in QA", "stage": "Event Validation", "owner": "Hamlet", "effort": "", "status": "Not Started", "dep": "Tracking Implementation", "start": "03/15/26", "eta": "03/17/26", "done": "", "notes": ""}, {"desc": "Update docs · Document final implementation and Jira notes", "stage": "Documentation & Governance", "owner": "Alexandra", "effort": "", "status": "Not Started", "dep": "Event Validation", "start": "03/17/26", "eta": "03/18/26", "done": "", "notes": ""}, {"desc": "Close task · Final PROD validation and closure", "stage": "Task Closed", "owner": "Dani", "effort": "", "status": "Not Started", "dep": "Documentation & Governance", "start": "03/18/26", "eta": "03/20/26", "done": "", "notes": "Cannot close until PROD is verified"}]}, {"name": "TCC · The Champion Collective", "updated": "3/12/2026", "tasks": [{"desc": "Confirm DEV / QA / PROD environments, URLs", "stage": "Measurement Planning", "owner": "Dani", "effort": "XS", "status": "Not Started", "dep": "", "start": "03/26/26", "eta": "", "done": "", "notes": "Email sent to DEVOPS"}, {"desc": "Create GTM CONTAINER", "stage": "Measurement Planning", "owner": "Dani", "effort": "XS", "status": "Not Started", "dep": "", "start": "03/23/26", "eta": "", "done": "", "notes": ""}, {"desc": "Send GTM CONTAINER to devops", "stage": "Measurement Planning", "owner": "Dani", "effort": "XS", "status": "Not Started", "dep": "", "start": "03/23/26", "eta": "", "done": "", "notes": ""}, {"desc": "Scope aligned with stakeholders", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": "This meeting can wait"}, {"desc": "Create GA4 Properties", "stage": "Measurement Planning", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Confirm DEV / QA / PROD environments, URLs", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Validate if ga4 is recording basic tracking.", "stage": "Event Validation", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Connect GTM with GA4", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "S", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": "Waiting devops confirmation"}, {"desc": "Identify if the payment page has a diferent domain", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": "This website dosnt has ecommerce"}, {"desc": "Define all required events and their purpose", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Define all required parameters and expected values", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Flag parameters that require registration in GA4", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Diferentiate the old properties with the new one", "stage": "Tracking Implementation", "owner": "Dani", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Create Tracking Sheet", "stage": "Measurement Planning", "owner": "Dani", "effort": "XL", "status": "Not Started", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm required events and parameters are exposed are available on the correct pages in the data layer", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "L", "status": "Not Started", "dep": "Implement data layer variables", "start": "03/26/26", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm DEVOPS UNDERSTAND THE TRACKING SHEET", "stage": "Tracking Infrastructure", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "", "start": "03/18/26", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm linker setup and domain transitions are defined correctly if applicable", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply internat filter GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "S", "status": "Not Started", "dep": "Confirm consent behavior by environment", "start": "03/27/26", "eta": "", "done": "", "notes": ""}, {"desc": "Apply Data Retention GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "Measurement Planning", "start": "03/27/26", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Enable Google Signals Data Collection", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Acknowledge \"User Data Collection Acknowledgment\"", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply Cross Domain GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "Validate GA4 property readiness", "start": "03/27/26", "eta": "", "done": "", "notes": ""}, {"desc": "Enable Google Signals Data Collection", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Acknowledge \"User Data Collection Acknowledgment\"", "stage": "Tracking Infrastructure", "owner": "", "effort": "", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "GA Client ID", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "User Propertys Dimension GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm structure matches tracking sheet and enterprise expectations", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm required parameters populate correctly", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm trigger conditions exist for all required events", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Identify parameters returning undefined, blank, or inconsistent values", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate parameter population", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm no duplicate event logic exists before GTM build", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate event trigger readiness", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Validate consent", "stage": "Data Layer Validation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "Validate consent infrastructure readiness", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm events align with actual page flow / funnel stage", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate data layer structure", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "QA MOBILE VERSION", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm data layer is ready for GTM implementation", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Create required GA4 tags in GTM", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Map data layer variables to event parameters / user properties correctly", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Configure user properties in GTM where applicable", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply event naming enterprise standard", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm and apply parameter names align with GA4 and enterprise conventions and sheet", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Ensure tags, triggers, and variables are organized properly in the container and folders", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply Consent to all the tags", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Register required event-scoped and user-scoped custom dimensions", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Register required custom metrics if applicable", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Validate tracking behavior on desktop", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Validate tracking behavior on mobile", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm all required events fire correctly", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm all parameters populate correctly in fired events", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm events and parameters appear correctly in GA4 DebugView", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate event firing", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm events populate in next-day reporting", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate Real-Time", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm registered dimensions receive values correctly", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Register custom dimensions in GA4", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm user-scoped values populate correctly where applicable", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Configure user properties", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm authorized firing when consent is accepted", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate consent infrastructure readiness", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm restricted behavior when consent is rejected", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate consent infrastructure readiness", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm session continuity and attribution across domains if applicable", "stage": "Event Validation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "Validate cross-domain configuration", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm final event names, parameters, funnel notes, and custom dimension notes", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Document all defects, fixes, and final status", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Document scope, environment, QA classification, effort, and issue summary", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Update event registry, duplication registry, and consent validation record if applicable", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm custom dimensions, filters, and property setup are documented correctly", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Update documentation if implementation differs from original strategy", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Strategy owner confirms final tracking documentation accuracy", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "QA to documentation alignment", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "QA owner confirms final validated state", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "QA to documentation alignment", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Senior validates final state before closure", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Strategy owner final confirmation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Send structured summary of implementation, validation, and remaining risks", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Senior final state validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm implementation behaves correctly in PROD", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Documentation & Governance", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Ensure no unresolved high-priority issues remain", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Validate production release", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm strategy, implementation, QA, and documentation are complete", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Confirm no critical open issues", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Mark project as completed and governance-compliant", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Final closeout review", "start": "", "eta": "", "done": "", "notes": ""}]}, {"name": "Digital Classroom", "updated": "3/12/2026", "tasks": [{"desc": "Confirm DEV / QA / PROD environments, URLs", "stage": "Measurement Planning", "owner": "Dani", "effort": "XS", "status": "Completed", "dep": "", "start": "03/26/26", "eta": "", "done": "", "notes": "Email sent to DEVOPS"}, {"desc": "Create GTM CONTAINER", "stage": "Measurement Planning", "owner": "Dani", "effort": "XS", "status": "Completed", "dep": "", "start": "03/23/26", "eta": "", "done": "", "notes": ""}, {"desc": "Send GTM CONTAINER to devops", "stage": "Measurement Planning", "owner": "Dani", "effort": "XS", "status": "Completed", "dep": "", "start": "03/23/26", "eta": "", "done": "", "notes": ""}, {"desc": "Scope aligned with stakeholders", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": "This meeting can wait"}, {"desc": "Create GA4 Properties", "stage": "Measurement Planning", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Confirm DEV / QA / PROD environments, URLs", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Validate if ga4 is recording basic tracking.", "stage": "Event Validation", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Connect GTM with GA4", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "S", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": "Waiting devops confirmation"}, {"desc": "Identify if the payment page has a diferent domain", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": "This website dosnt has ecommerce"}, {"desc": "Define all required events and their purpose", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Define all required parameters and expected values", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Flag parameters that require registration in GA4", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Diferentiate the old properties with the new one", "stage": "Tracking Implementation", "owner": "Dani", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Create Tracking Sheet", "stage": "Measurement Planning", "owner": "Dani", "effort": "XL", "status": "Not Started", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm required events and parameters are exposed are available on the correct pages in the data layer", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "L", "status": "Not Started", "dep": "Implement data layer variables", "start": "03/26/26", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm DEVOPS UNDERSTAND THE TRACKING SHEET", "stage": "Tracking Infrastructure", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "", "start": "03/18/26", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm linker setup and domain transitions are defined correctly if applicable", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply internat filter GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "S", "status": "Not Started", "dep": "Confirm consent behavior by environment", "start": "03/27/26", "eta": "", "done": "", "notes": ""}, {"desc": "Apply Data Retention GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "Measurement Planning", "start": "03/27/26", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Apply Cross Domain GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "Validate GA4 property readiness", "start": "03/27/26", "eta": "", "done": "", "notes": ""}, {"desc": "Enable Google Signals Data Collection", "stage": "", "owner": "", "effort": "", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Acknowledge \"User Data Collection Acknowledgment\"", "stage": "", "owner": "", "effort": "", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "List unwanted referrals GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "Validate GA4 property readiness", "start": "03/27/26", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "List required custom dimensions exist or are ready to be registered in GA4 matching the stadarization and the sheet", "stage": "Tracking Infrastructure", "owner": "Dani", "effort": "XS", "status": "Not Started", "dep": "", "start": "03/27/26", "eta": "", "done": "", "notes": ""}, {"desc": "GA Client ID", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "User Propertys Dimension GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm structure matches tracking sheet and enterprise expectations", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm required parameters populate correctly", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm trigger conditions exist for all required events", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Identify parameters returning undefined, blank, or inconsistent values", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate parameter population", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm no duplicate event logic exists before GTM build", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate event trigger readiness", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Validate consent", "stage": "Data Layer Validation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "Validate consent infrastructure readiness", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm events align with actual page flow / funnel stage", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate data layer structure", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "QA MOBILE VERSION", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm data layer is ready for GTM implementation", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Create required GA4 tags in GTM", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Map data layer variables to event parameters / user properties correctly", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Configure user properties in GTM where applicable", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply event naming enterprise standard", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm and apply parameter names align with GA4 and enterprise conventions and sheet", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Ensure tags, triggers, and variables are organized properly in the container and folders", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply Consent to all the tags", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Register required event-scoped and user-scoped custom dimensions", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Register required custom metrics if applicable", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Validate tracking behavior on desktop", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Validate tracking behavior on mobile", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm all required events fire correctly", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm all parameters populate correctly in fired events", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm events and parameters appear correctly in GA4 DebugView", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate event firing", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm events populate in next-day reporting", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate Real-Time", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm registered dimensions receive values correctly", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Register custom dimensions in GA4", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm user-scoped values populate correctly where applicable", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Configure user properties", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm authorized firing when consent is accepted", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate consent infrastructure readiness", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm restricted behavior when consent is rejected", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate consent infrastructure readiness", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm session continuity and attribution across domains if applicable", "stage": "Event Validation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "Validate cross-domain configuration", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm final event names, parameters, funnel notes, and custom dimension notes", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Document all defects, fixes, and final status", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Document scope, environment, QA classification, effort, and issue summary", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Update event registry, duplication registry, and consent validation record if applicable", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm custom dimensions, filters, and property setup are documented correctly", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Update documentation if implementation differs from original strategy", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Strategy owner confirms final tracking documentation accuracy", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "QA to documentation alignment", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "QA owner confirms final validated state", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "QA to documentation alignment", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Senior validates final state before closure", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Strategy owner final confirmation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Send structured summary of implementation, validation, and remaining risks", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Senior final state validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm implementation behaves correctly in PROD", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Documentation & Governance", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Ensure no unresolved high-priority issues remain", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Validate production release", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm strategy, implementation, QA, and documentation are complete", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Confirm no critical open issues", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Mark project as completed and governance-compliant", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Final closeout review", "start": "", "eta": "", "done": "", "notes": ""}]}, {"name": "YRBK+ · Yearbook Plus", "updated": "4/23/2026", "tasks": [{"desc": "Confirm DEV / QA / PROD environments, URLs", "stage": "Measurement Planning", "owner": "Dani", "effort": "XS", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Create GTM CONTAINER", "stage": "Measurement Planning", "owner": "Dani", "effort": "XS", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Send GTM CONTAINER to devops", "stage": "Measurement Planning", "owner": "Dani", "effort": "XS", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Scope aligned with stakeholders", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Create GA4 Properties", "stage": "Measurement Planning", "owner": "Dani", "effort": "M", "status": "Completed", "dep": "Confirm DEV / QA / PROD environments, URLs", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Validate if ga4 is recording basic tracking.", "stage": "Event Validation", "owner": "Dani", "effort": "S", "status": "Completed", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Connect GTM with GA4", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "S", "status": "Completed", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Identify if the payment page has a diferent domain", "stage": "", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Define all required events and their purpose", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Completed", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Define all required parameters and expected values", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Completed", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Flag parameters that require registration in GA4", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Completed", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Diferentiate the old properties with the new one", "stage": "Tracking Implementation", "owner": "Dani", "effort": "XS", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Create Tracking Sheet", "stage": "Measurement Planning", "owner": "Dani", "effort": "XL", "status": "Completed", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm required events and parameters are exposed are available on the correct pages in the data layer", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "L", "status": "Completed", "dep": "Implement data layer variables", "start": "03/26/26", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm DEVOPS UNDERSTAND THE TRACKING SHEET", "stage": "Tracking Infrastructure", "owner": "Hamlet", "effort": "M", "status": "Completed", "dep": "", "start": "03/18/26", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm linker setup and domain transitions are defined correctly if applicable", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply internat filter GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "S", "status": "Completed", "dep": "Confirm consent behavior by environment", "start": "03/27/26", "eta": "", "done": "", "notes": ""}, {"desc": "Apply Data Retention GA4 to Max", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "M", "status": "Completed", "dep": "Measurement Planning", "start": "03/27/26", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Apply Cross Domain GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Completed", "dep": "Validate GA4 property readiness", "start": "03/27/26", "eta": "", "done": "", "notes": ""}, {"desc": "Enable Google Signals Data Collection", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Acknowledge \"User Data Collection Acknowledgment\"", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "List unwanted referrals GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "Validate GA4 property readiness", "start": "03/27/26", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "List required custom dimensions exist or are ready to be registered in GA4 matching the stadarization and the sheet", "stage": "Tracking Infrastructure", "owner": "Dani", "effort": "XS", "status": "Completed", "dep": "", "start": "03/27/26", "eta": "", "done": "", "notes": ""}, {"desc": "GA Client ID", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "S", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "User Propertys Dimension GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm structure matches tracking sheet and enterprise expectations", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Completed", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm required parameters populate correctly", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Completed", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm trigger conditions exist for all required events", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Completed", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Identify parameters returning undefined, blank, or inconsistent values", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Completed", "dep": "Validate parameter population", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm no duplicate event logic exists before GTM build", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Completed", "dep": "Validate event trigger readiness", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Validate consent", "stage": "Data Layer Validation", "owner": "Alexandra", "effort": "M", "status": "Completed", "dep": "Validate consent infrastructure readiness", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Confirm events align with actual page flow / funnel stage", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Completed", "dep": "Validate data layer structure", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "QA MOBILE VERSION", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm data layer is ready for GTM implementation", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": "Cannot close until PROD is verified"}, {"desc": "Create required GA4 tags in GTM", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Map data layer variables to event parameters / user properties correctly", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Configure user properties in GTM where applicable", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply event naming enterprise standard", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm and apply parameter names align with GA4 and enterprise conventions and sheet", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Ensure tags, triggers, and variables are organized properly in the container and folders", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply Consent to all the tags", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Register required event-scoped and user-scoped custom dimensions", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Register required custom metrics if applicable", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Completed", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Validate tracking behavior on desktop", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Validate tracking behavior on mobile", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm all required events fire correctly", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm all parameters populate correctly in fired events", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm events and parameters appear correctly in GA4 DebugView", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate event firing", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm events populate in next-day reporting", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate Real-Time", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm registered dimensions receive values correctly", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Register custom dimensions in GA4", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm user-scoped values populate correctly where applicable", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Configure user properties", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm authorized firing when consent is accepted", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate consent infrastructure readiness", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm restricted behavior when consent is rejected", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate consent infrastructure readiness", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm session continuity and attribution across domains if applicable", "stage": "Event Validation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "Validate cross-domain configuration", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm final event names, parameters, funnel notes, and custom dimension notes", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Document all defects, fixes, and final status", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Document scope, environment, QA classification, effort, and issue summary", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Update event registry, duplication registry, and consent validation record if applicable", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm custom dimensions, filters, and property setup are documented correctly", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Update documentation if implementation differs from original strategy", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Strategy owner confirms final tracking documentation accuracy", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "QA to documentation alignment", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "QA owner confirms final validated state", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "QA to documentation alignment", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Senior validates final state before closure", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Strategy owner final confirmation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Send structured summary of implementation, validation, and remaining risks", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Senior final state validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm implementation behaves correctly in PROD", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Documentation & Governance", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Ensure no unresolved high-priority issues remain", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Validate production release", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm strategy, implementation, QA, and documentation are complete", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Confirm no critical open issues", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Mark project as completed and governance-compliant", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Final closeout review", "start": "", "eta": "", "done": "", "notes": ""}]}], "issues": [{"id": "TCC", "date": "03/19/26", "env": "PRO", "page": "PLP", "event": "All", "param": "All", "owner": "Alexandra", "status": "Cheked on Prod not passed", "rel": "", "prod": "NOT PASS", "prodDate": "03/19/26", "notes": "Waiting on JCOM TEAM to open de feature flags"}, {"id": "TCC", "date": "03/19/26", "env": "PRO", "page": "Configurator Updates", "event": "All", "param": "All", "owner": "Alexandra", "status": "Cheked on Prod not passed", "rel": "", "prod": "NOT PASS", "prodDate": "03/19/26", "notes": "Waiting on JCOM TEAM to open de feature flags"}, {"id": "TCC", "date": "03/19/26", "env": "PRO", "page": "Login Page", "event": "All", "param": "All", "owner": "Alexandra", "status": "Cheked on Prod not passed", "rel": "", "prod": "NOT PASS", "prodDate": "03/19/26", "notes": "Waiting on JCOM TEAM to open de feature flags"}, {"id": "BTMS", "date": "03/19/26", "env": "b2b b2c", "page": "ENT", "event": "ENT", "param": "", "owner": "Dani", "status": "", "rel": "", "prod": "NOT PASS", "prodDate": "03/19/26", "notes": "CSP bloking the ENT property"}], "initiatives": [{"bu": "BTMS", "name": "Core Site tracking", "powner": "Dani", "stage": "Documentation & Governance", "status": "In Progress", "health": "Needs Attention", "next": "Task Closed", "open": "0", "rel": "04/13/26", "eta": "", "notes": "Mar 30:Add paremeter Content type in select content: Oder promotion & invoice for the second phase. Any changes implemente should be notify by any via. APRIL 13: Lanzaron tracking en Terminos y condiciones, fulfilment option, y nosotros agregamos tracking al form. para ver cuando abandonan. Fawwaz no puede generar el view modal en la pagina de pago. Addres validation se valida con el codigo postal. Queda pediente hacer un evento para ese Modal de la pagina de pago.", "nextTrack": "Cambiar el metodo de pago, more details.", "teamTodo": "No necesitamos agregar Ecommerce en las nuevas", "updated": "4/23/2026 : Todo esta corregido."}, {"bu": "BTMS", "name": "Hosted Payment Page", "powner": "Dani", "stage": "Documentation & Governance", "status": "In Progress", "health": "Needs Attention", "next": "Task Closed", "open": "0", "rel": "03/30/26", "eta": "", "notes": "Third-party dependency (Broadlift)/3.16.26 BLC dev release Friday 12th APRIL 13:", "nextTrack": "Colocar payment type correctamente, y arreglar service fee", "teamTodo": "", "updated": "4/23/2026 : Todo esta corregido."}, {"bu": "JCOM", "name": "PMO Standarization", "powner": "Dani", "stage": "Event Validation", "status": "In Progress", "health": "Needs Attention", "next": "Documentation & Governance", "open": "0", "rel": "04/01/26", "eta": "April", "notes": "MK LP news issues reported/ UX DPENDENCY", "nextTrack": "", "teamTodo": "QA general", "updated": ""}, {"bu": "YRBK+", "name": "Core Site Tracking 1.0", "powner": "Dani", "stage": "Documentation & Governance", "status": "In Progress", "health": "On Track", "next": "Documentation & Governance", "open": "0", "rel": "TBD", "eta": "Apr 2", "notes": "", "nextTrack": "", "teamTodo": "", "updated": ""}, {"bu": "JPIX", "name": "Core Site Tracking 1.0", "powner": "Dani", "stage": "Documentation & Governance", "status": "Not Started", "health": "On Track", "next": "CLOSE", "open": "0", "rel": "", "eta": "Apr 8", "notes": "", "nextTrack": "", "teamTodo": "", "updated": ""}, {"bu": "ENT", "name": "ENTERPRISE PROPERTY", "powner": "Dani", "stage": "Tracking Implementation", "status": "In Progress", "health": "On Track", "next": "Event Validation", "open": "2", "rel": "", "eta": "03/13/26", "notes": "", "nextTrack": "", "teamTodo": "", "updated": ""}, {"bu": "TCC", "name": "Core Site tracking", "powner": "Dani", "stage": "Tracking Implementation", "status": "In Progress", "health": "Needs Attention", "next": "Data Layer Validation", "open": "3", "rel": "04/29/26", "eta": "29-Abril", "notes": "CONFIGURATOR, PLP, Sign in pages ( Filter in plp are pending waiting on then, no ecommerce. 4/15/2026 Lanzaron a prod sin embargo todos los scrip no estaban cargandobien y no existia data layer se notifico el dia lunes 20 y ellos trabajaron para arreglaro. Proximo test 20 Abril", "nextTrack": "", "teamTodo": "", "updated": "4/23/26Tienen un release el dia 27 de Abril (UPP COMPLETA NO FUNCIONA al dia de hoy 4/30/2026 Hicieron un release el dia 29 esta completo sin embargo team A aun tiene desactivado el tracking en la UPP prod."}, {"bu": "DC", "name": "Core Site tracking", "powner": "Dani", "stage": "Measurement Planning", "status": "Not Started", "health": "", "next": "Tracking Infrastructure", "open": "1", "rel": "", "eta": "06/16/26", "notes": "20.03.26 We sent the container to Devops Stil need to meet to understand the scope for this project. 4/7/2026 6/16/2026 : Onetrust Lunch", "nextTrack": "", "teamTodo": "", "updated": ""}, {"bu": "PS", "name": "MAINTAINACE", "powner": "", "stage": "", "status": "Not Started", "health": "", "next": "", "open": "", "rel": "", "eta": "", "notes": "", "nextTrack": "", "teamTodo": "", "updated": ""}], "template": [{"desc": "Confirm DEV / QA / PROD environments, URLs", "stage": "Measurement Planning", "owner": "Dani", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Create GTM CONTAINER", "stage": "Measurement Planning", "owner": "Dani", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Send GTM CONTAINER to devops", "stage": "Measurement Planning", "owner": "Dani", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Scope aligned with stakeholders", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Create GA4 Properties", "stage": "Measurement Planning", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Confirm DEV / QA / PROD environments, URLs", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Validate if ga4 is recording basic tracking.", "stage": "Event Validation", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Connect GTM with GA4", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "S", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Identify if the payment page has a diferent domain", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Define all required events and their purpose", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Define all required parameters and expected values", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Flag parameters that require registration in GA4", "stage": "Measurement Planning", "owner": "Dani", "effort": "S", "status": "Not Started", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Diferentiate the old properties with the new one", "stage": "Tracking Implementation", "owner": "Dani", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Create Tracking Sheet", "stage": "Measurement Planning", "owner": "Dani", "effort": "XL", "status": "Not Started", "dep": "Scope aligned with stakeholders", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm required events and parameters are exposed are available on the correct pages in the data layer", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "L", "status": "Not Started", "dep": "Implement data layer variables", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm DEVOPS UNDERSTAND THE TRACKING SHEET", "stage": "Tracking Infrastructure", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm linker setup and domain transitions are defined correctly if applicable", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply internat filter GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "S", "status": "Not Started", "dep": "Confirm consent behavior by environment", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply Data Retention GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "Measurement Planning", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Enable Google Signals Data Collection", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Acknowledge \"User Data Collection Acknowledgment\"", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply Cross Domain GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "Validate GA4 property readiness", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Enable Google Signals Data Collection", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Acknowledge \"User Data Collection Acknowledgment\"", "stage": "Tracking Infrastructure", "owner": "", "effort": "", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "GA Client ID", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "S", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "User Propertys Dimension GA4", "stage": "Tracking Infrastructure", "owner": "Alexandra", "effort": "XS", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm structure matches tracking sheet and enterprise expectations", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm required parameters populate correctly", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm trigger conditions exist for all required events", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Infrastructure", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Identify parameters returning undefined, blank, or inconsistent values", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate parameter population", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm no duplicate event logic exists before GTM build", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate event trigger readiness", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Validate consent", "stage": "Data Layer Validation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "Validate consent infrastructure readiness", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm events align with actual page flow / funnel stage", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate data layer structure", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "QA MOBILE VERSION", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm data layer is ready for GTM implementation", "stage": "Data Layer Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Create required GA4 tags in GTM", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Map data layer variables to event parameters / user properties correctly", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Configure user properties in GTM where applicable", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply event naming enterprise standard", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm and apply parameter names align with GA4 and enterprise conventions and sheet", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Ensure tags, triggers, and variables are organized properly in the container and folders", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Apply Consent to all the tags", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Register required event-scoped and user-scoped custom dimensions", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Register required custom metrics if applicable", "stage": "Tracking Implementation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Validate tracking behavior on desktop", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Validate tracking behavior on mobile", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm all required events fire correctly", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm all parameters populate correctly in fired events", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Tracking Implementation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm events and parameters appear correctly in GA4 DebugView", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate event firing", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm events populate in next-day reporting", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate Real-Time", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm registered dimensions receive values correctly", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Register custom dimensions in GA4", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm user-scoped values populate correctly where applicable", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Configure user properties", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm authorized firing when consent is accepted", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate consent infrastructure readiness", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm restricted behavior when consent is rejected", "stage": "Event Validation", "owner": "Hamlet", "effort": "M", "status": "Not Started", "dep": "Validate consent infrastructure readiness", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm session continuity and attribution across domains if applicable", "stage": "Event Validation", "owner": "Alexandra", "effort": "M", "status": "Not Started", "dep": "Validate cross-domain configuration", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm final event names, parameters, funnel notes, and custom dimension notes", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Document all defects, fixes, and final status", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Document scope, environment, QA classification, effort, and issue summary", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Update event registry, duplication registry, and consent validation record if applicable", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm custom dimensions, filters, and property setup are documented correctly", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Update documentation if implementation differs from original strategy", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Event Validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Strategy owner confirms final tracking documentation accuracy", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "QA to documentation alignment", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "QA owner confirms final validated state", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "QA to documentation alignment", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Senior validates final state before closure", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Strategy owner final confirmation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Send structured summary of implementation, validation, and remaining risks", "stage": "Documentation & Governance", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Senior final state validation", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm implementation behaves correctly in PROD", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Documentation & Governance", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Ensure no unresolved high-priority issues remain", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Validate production release", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Confirm strategy, implementation, QA, and documentation are complete", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Confirm no critical open issues", "start": "", "eta": "", "done": "", "notes": ""}, {"desc": "Mark project as completed and governance-compliant", "stage": "Task Closed", "owner": "Dani", "effort": "M", "status": "Not Started", "dep": "Final closeout review", "start": "", "eta": "", "done": "", "notes": ""}], "team": ["Alexandra", "Dani", "Dev Team", "Hamlet"]};
+const KEY = "tracking-dept-state-v1";
+let state = SEED;
+state.activeProject = 0;
+state.ts = state.ts || 0;
+let stageFilter = "";
+let lastEdit = 0;
+
+const RULES = [
+  "A tracking task cannot move to the next stage until the previous stage has been validated and documented.",
+  "Every initiative must exist in the Master Tracking Program.",
+  "Every implementation issue must be logged in the QA Issue Log.",
+  "No issue can be closed until it is verified in PROD.",
+  "Passed in QA does not mean released to PROD.",
+  "Release date and release bucket must be maintained for any item awaiting deployment."
+];
+state.rules = RULES;
+
+/* ============================================================
+   PERSISTENCE — auto-save + team sync
+   Mode A (inside Claude): window.storage shared across everyone using this artifact.
+   Mode B (downloaded file): saves automatically in this browser only.
+   ============================================================ */
+const hasCloud = typeof window.storage !== "undefined" && window.storage && typeof window.storage.get === "function";
+let hasLS = false;
+try{ localStorage.setItem("__t","1"); localStorage.removeItem("__t"); hasLS = true; }catch(e){}
+
+function setSync(mode,msg){
+  const el = document.getElementById("sync");
+  el.className = mode; el.textContent = msg;
+}
+let saveTimer = null;
+function queueSave(){
+  lastEdit = Date.now();
+  setSync("saving","● Saving…");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persist, 700);
+}
+async function persist(){
+  state.ts = Date.now();
+  const payload = JSON.stringify(state);
+  if(hasCloud){
+    try{
+      await window.storage.set(KEY, payload, true);
+      setSync("ok","✓ Saved · shared with team");
+    }catch(e){ setSync("saving","⚠ Save failed — use 💾 Backup"); }
+  } else if(hasLS){
+    localStorage.setItem(KEY, payload);
+    setSync("local","✓ Saved on this computer");
+  } else {
+    setSync("saving","⚠ No auto-save here — use 💾 Backup");
+  }
+}
+async function loadSaved(){
+  if(hasCloud){
+    try{
+      const r = await window.storage.get(KEY, true);
+      if(r && r.value){ applyState(JSON.parse(r.value)); setSync("ok","✓ Synced · shared with team"); return; }
+    }catch(e){ /* first run: key doesn't exist yet */ }
+    setSync("ok","✓ Ready · shared with team");
+    persist(); // seed the shared store
+    return;
+  }
+  if(hasLS){
+    const raw = localStorage.getItem(KEY);
+    if(raw){ try{ applyState(JSON.parse(raw)); }catch(e){} }
+    setSync("local","✓ Auto-save on this computer");
+    return;
+  }
+  setSync("saving","⚠ No auto-save — use 💾 Backup / 📂 Restore");
+}
+function applyState(d){
+  if(!d || !d.projects || !d.issues) return;
+  d.rules = RULES;
+  if(!d.template) d.template = state.template;
+  if(!d.team) d.team = state.team;
+  const ap = state.activeProject||0;
+  state = d;
+  state.activeProject = Math.min(ap, state.projects.length-1);
+  renderAll();
+}
+// team sync: pull the latest version every 10s (won't interrupt while you're typing)
+async function poll(){
+  if(!hasCloud) return;
+  if(Date.now()-lastEdit < 5000) return;
+  const ae = document.activeElement;
+  if(ae && (ae.tagName==="INPUT"||ae.tagName==="SELECT") && ae.type!=="search") return;
+  try{
+    const r = await window.storage.get(KEY, true);
+    if(r && r.value){
+      const d = JSON.parse(r.value);
+      if(d.ts && d.ts > (state.ts||0)){ applyState(d); toast("🔄 Updated with the team's latest changes"); }
+    }
+  }catch(e){}
+}
+setInterval(poll, 10000);
+
+/* ============================================================ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2400);}
+function today(){const d=new Date();return String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0")+"/"+String(d.getFullYear()).slice(2);}
+// MM/DD/YY <-> ISO (yyyy-mm-dd) for the calendar inputs
+function toISO(v){
+  if(!v) return "";
+  const m = String(v).match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if(!m) return "";
+  let y = m[3].length===2 ? "20"+m[3] : m[3];
+  return `${y}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`;
+}
+function fromISO(v){
+  if(!v) return "";
+  const [y,mo,da] = v.split("-");
+  return `${mo}/${da}/${y.slice(2)}`;
+}
+function show(v){
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.v===v));
+  $("view-"+v).classList.add("active");
+}
+function curTasks(){ return state.projects[state.activeProject].tasks; }
+
+/* ---------- cells ---------- */
+function getList(which){ return which==="tasks"?curTasks():which==="issues"?state.issues:state.initiatives; }
+function tCell(which,i,key,w,extra){
+  const list = getList(which);
+  return `<td style="min-width:${w||110}px"><input class="${extra||""}" value="${esc(list[i][key])}" oninput="upd('${which}',${i},'${key}',this.value)"></td>`;
+}
+// pure date cell: click opens the native calendar
+function dCell(which,i,key,w){
+  const list = getList(which);
+  return `<td style="min-width:${w||125}px"><input type="date" value="${toISO(list[i][key])}" onclick="try{this.showPicker()}catch(e){}" onchange="upd('${which}',${i},'${key}',fromISO(this.value))"></td>`;
+}
+// text + calendar combo: for fields that can also hold text (TBD, April…)
+let comboSeq = 0;
+function dtCell(which,i,key,w){
+  const list = getList(which);
+  const id = "dc"+(comboSeq++);
+  return `<td style="min-width:${w||130}px"><div class="dcombo">
+    <input type="text" id="${id}t" value="${esc(list[i][key])}" oninput="upd('${which}',${i},'${key}',this.value)">
+    <button class="cal" title="Pick a date" onclick="try{document.getElementById('${id}d').showPicker()}catch(e){document.getElementById('${id}d').click()}">📅</button>
+    <input type="date" id="${id}d" tabindex="-1" onchange="document.getElementById('${id}t').value=fromISO(this.value);upd('${which}',${i},'${key}',fromISO(this.value))">
+  </div></td>`;
+}
+function sCell(which,i,key,opts,cssPrefix,w){
+  const list = getList(which);
+  const v = list[i][key];
+  const stageIdx = cssPrefix==="stage" ? STAGES.indexOf(v) : -1;
+  const cls = cssPrefix==="stage" ? (stageIdx>=0?`stage-s${stageIdx}`:"") : `${cssPrefix}-${v}`;
+  const options = (opts.includes(v)||!v ? opts : [v,...opts]);
+  return `<td style="min-width:${w||150}px"><select class="${cls}" onchange="upd('${which}',${i},'${key}',this.value)">${!v?'<option value=""></option>':''}${options.map(o=>`<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select></td>`;
+}
+// name dropdown fed by the team list, with "+ Add name…"
+function nCell(which,i,key,w){
+  const list = getList(which);
+  const v = list[i][key];
+  const opts = state.team.includes(v)||!v ? state.team : [v,...state.team];
+  return `<td style="min-width:${w||115}px"><select onchange="pickName(this,'${which}',${i},'${key}')">
+    ${!v?'<option value=""></option>':''}
+    ${opts.map(o=>`<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}
+    <option value="__add__">＋ Add name…</option>
+  </select></td>`;
+}
+function pickName(sel,which,i,key){
+  if(sel.value==="__add__"){
+    const n = (prompt("New team member name:")||"").trim();
+    if(n){
+      if(!state.team.includes(n)) state.team.push(n);
+      upd(which,i,key,n);
+    }
+    renderAll(); return;
+  }
+  upd(which,i,key,sel.value);
+}
+
+/* ---------- updates ---------- */
+function upd(which,i,key,val){
+  const list = getList(which);
+  const row = list[i];
+  row[key] = val;
+  queueSave();
+  if(which==="tasks"){
+    if(key==="status"){
+      if(val==="In Progress" && !row.start){ row.start = today(); toast("✍️ Start date auto-filled: "+row.start); }
+      if(val==="Completed" && !row.done){ row.done = today(); toast("✅ Completed · date logged: "+row.done); }
+      state.projects[state.activeProject].updated = today();
+      renderProjSheet(); renderPInfo(); renderChips();
+      if(val==="Completed") maybeCelebrate();
+      return;
+    }
+    state.projects[state.activeProject].updated = today();
+    if(key==="stage"){ renderProjSheet(); renderChips(); return; }
+    if(key==="start"||key==="done"||key==="eta"||key==="owner"){ renderPInfo(); return; }
+    renderPInfo();
+  }
+  if(which==="issues"){
+    if(key==="prod"||key==="status"||key==="owner"||key==="date"||key==="prodDate") renderIssues();
+    else renderIKPI();
+  }
+  if(which==="initiatives"){
+    row.updated = today();
+    if(["status","health","stage","powner"].includes(key)) renderMaster();
+    else { renderMKPI(); markUpdated(i); }
+  }
+}
+function markUpdated(i){
+  const el = document.querySelector(`#masterSheet [data-upd="${i}"]`);
+  if(el) el.value = state.initiatives[i].updated;
+}
+function maybeCelebrate(){
+  const t = curTasks();
+  if(t.length && t.every(x=>x.status==="Completed")){
+    const c=$("celebrate"); c.classList.add("show");
+    toast("🏆 Project 100% completed!");
+    setTimeout(()=>c.classList.remove("show"),1600);
+  }
+}
+
+/* ============================================================
+   PROJECTS
+   ============================================================ */
+const TASK_COLS = ["Task / Description","Stage","Owner","Effort","Status","Dependency","Start Date","ETA","Completion Date","Notes"];
+
+function renderPTabs(){
+  $("ptabs").innerHTML = state.projects.map((p,i)=>
+    `<button class="${i===state.activeProject?"active":""}" onclick="state.activeProject=${i};stageFilter='';renderProy()">${esc(p.name)}</button>`
+  ).join("") + `<button class="newp" onclick="newProject()">＋ New project (${state.template.length}-task checklist)</button>`;
+}
+function renderPInfo(){
+  const p = state.projects[state.activeProject];
+  const done = p.tasks.filter(t=>t.status==="Completed").length;
+  const pct = p.tasks.length ? Math.round(done/p.tasks.length*100) : 0;
+  $("pinfo").innerHTML = `
+    <input class="pname" value="${esc(p.name)}" title="Click to rename" oninput="state.projects[state.activeProject].name=this.value;queueSave()" onchange="renderPTabs()">
+    <span class="pbar"><i style="width:${pct}%"></i></span>
+    <span class="pct">${pct}%</span>
+    <span style="color:var(--ink2)">${done}/${p.tasks.length} tasks</span>
+    <span style="color:var(--ink2)">· Last updated: <b>${esc(p.updated||"—")}</b></span>
+    <button class="danger" onclick="delProject()">Delete project</button>`;
+}
+function renderChips(){
+  const t = curTasks();
+  $("stagechips").innerHTML = STAGES.map((s,i)=>{
+    const pend = t.filter(x=>x.stage===s && x.status!=="Completed").length;
+    const tot = t.filter(x=>x.stage===s).length;
+    if(!tot) return "";
+    return `<button class="${stageFilter===s?"on":""}" style="background:var(${STAGE_COLORS[i]})" onclick="stageFilter=stageFilter==='${s}'?'':'${s}';renderChips();renderProjSheet()">${s}<b>${pend} pending</b></button>`;
+  }).join("") + (stageFilter?`<button class="clear" onclick="stageFilter='';renderChips();renderProjSheet()">✕ Clear filter</button>`:"");
+}
+function renderProjSheet(){
+  const tasks = curTasks();
+  const q = ($("tsearch").value||"").toLowerCase();
+  const fs = $("tstat").value;
+  const hide = $("hideDone").checked;
+  $("projSheet").innerHTML = `<thead><tr><th></th>${TASK_COLS.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>` +
+    tasks.map((t,i)=>{
+      if(stageFilter && t.stage!==stageFilter) return "";
+      if(fs && t.status!==fs) return "";
+      if(hide && t.status==="Completed") return "";
+      if(q && !(t.desc+t.owner+t.notes+t.dep).toLowerCase().includes(q)) return "";
+      return `<tr>
+      <td class="rownum">${i+1}<button class="del" title="Delete row" onclick="delTask(${i})">✕</button></td>
+      ${tCell("tasks",i,"desc",290)}
+      ${sCell("tasks",i,"stage",STAGES,"stage",200)}
+      ${nCell("tasks",i,"owner",115)}
+      ${sCell("tasks",i,"effort",["XS","S","M","L","XL"],"eff",75)}
+      ${sCell("tasks",i,"status",["Not Started","In Progress","Blocked","Completed"],"stt",120)}
+      ${tCell("tasks",i,"dep",190)}
+      ${dCell("tasks",i,"start",125)}
+      ${dCell("tasks",i,"eta",125)}
+      ${dCell("tasks",i,"done",125)}
+      ${tCell("tasks",i,"notes",240)}
+    </tr>`;}).join("") + `</tbody>`;
+}
+function addTaskRow(){
+  curTasks().push({desc:"",stage:stageFilter||STAGES[0],owner:"",effort:"",status:"Not Started",dep:"",start:"",eta:"",done:"",notes:""});
+  queueSave(); renderProy(); toast("Row added at the bottom");
+}
+function delTask(i){ curTasks().splice(i,1); queueSave(); renderProy(); }
+function newProject(){
+  const name = prompt("New project name (e.g. JCOM PMO Standarization):");
+  if(!name) return;
+  state.projects.push({name, updated: today(), tasks: JSON.parse(JSON.stringify(state.template))});
+  state.activeProject = state.projects.length-1; stageFilter="";
+  queueSave(); renderProy(); toast(`"${name}" created with the standard ${state.template.length}-task checklist`);
+}
+function delProject(){
+  if(state.projects.length===1){ toast("At least one project must exist"); return; }
+  const p = state.projects[state.activeProject];
+  if(!confirm(`Delete project "${p.name}" and all its tasks?`)) return;
+  state.projects.splice(state.activeProject,1);
+  state.activeProject = 0; queueSave(); renderProy();
+}
+function renderProy(){ renderPTabs(); renderPInfo(); renderChips(); renderProjSheet(); }
+
+/* ============================================================
+   ISSUES
+   ============================================================ */
+const ISSUE_COLS = ["Issue ID","Date Reported","Env","Page / Feature","Event","Parameter","Owner","Status","Release Bucket","PROD Status","PROD Check Date","Notes"];
+function prodClass(v){ v=(v||"").toUpperCase(); return v.includes("NOT")||v.includes("FAIL")?"prod-bad":v.includes("VERIF")||v.includes("PASS")?"prod-ok":""; }
+function renderIssueSheet(){
+  const q = ($("isearch").value||"").toLowerCase();
+  const issues = state.issues;
+  $("issueSheet").innerHTML = `<thead><tr><th></th>${ISSUE_COLS.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>` +
+    issues.map((it,i)=>{
+      if(q && !Object.values(it).join(" ").toLowerCase().includes(q)) return "";
+      return `<tr>
+      <td class="rownum">${i+1}<button class="del" onclick="delIssue(${i})">✕</button></td>
+      ${tCell("issues",i,"id",90)}
+      ${dCell("issues",i,"date",125)}
+      ${tCell("issues",i,"env",70)}
+      ${tCell("issues",i,"page",180)}
+      ${tCell("issues",i,"event",130)}
+      ${tCell("issues",i,"param",120)}
+      ${nCell("issues",i,"owner",115)}
+      ${tCell("issues",i,"status",190)}
+      ${tCell("issues",i,"rel",130)}
+      ${tCell("issues",i,"prod",130,prodClass(it.prod))}
+      ${dCell("issues",i,"prodDate",125)}
+      ${tCell("issues",i,"notes",290)}
+    </tr>`;}).join("") + `</tbody>`;
+}
+function renderIKPI(){
+  const iss = state.issues;
+  const notPass = iss.filter(i=>(i.prod||"").toUpperCase().includes("NOT"));
+  const byBU = {};
+  iss.forEach(i=>{ const b=(i.id||"").split("-")[0].trim()||"—"; byBU[b]=(byBU[b]||0)+1; });
+  $("ikpi").innerHTML = `<div><b>${iss.length}</b> issues</div>
+    <div class="r"><b>${notPass.length}</b> NOT PASS in PROD</div>` +
+    Object.entries(byBU).map(([b,n])=>`<div><b>${n}</b> ${esc(b)}</div>`).join("");
+}
+function addIssueRow(){
+  state.issues.push({id:"",date:today(),env:"QA",page:"",event:"",param:"",owner:"",status:"",rel:"",prod:"",prodDate:"",notes:""});
+  queueSave(); renderIssues(); toast("Issue row added");
+}
+function delIssue(i){ state.issues.splice(i,1); queueSave(); renderIssues(); }
+function renderIssues(){ renderIssueSheet(); renderIKPI(); }
+
+/* ============================================================
+   MASTER
+   ============================================================ */
+const MASTER_COLS = ["BU","Initiative","Portfolio Owner","Current Stage","Status","Health","Next Stage","Issues","Next Release","ETA","Executive Notes","Next Thing to Track","Team To Do","Last Updated"];
+function renderMasterSheet(){
+  const ins = state.initiatives;
+  $("masterSheet").innerHTML = `<thead><tr><th></th>${MASTER_COLS.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>` +
+    ins.map((n,i)=>`<tr>
+      <td class="rownum">${i+1}<button class="del" onclick="delInit(${i})">✕</button></td>
+      ${tCell("initiatives",i,"bu",70)}
+      ${tCell("initiatives",i,"name",170)}
+      ${nCell("initiatives",i,"powner",115)}
+      ${sCell("initiatives",i,"stage",STAGES,"stage",200)}
+      ${sCell("initiatives",i,"status",["Not Started","In Progress","Blocked","Completed"],"stt",115)}
+      ${sCell("initiatives",i,"health",["On Track","Needs Attention","At Risk"],"hl",140)}
+      ${tCell("initiatives",i,"next",180)}
+      ${tCell("initiatives",i,"open",60)}
+      ${dtCell("initiatives",i,"rel",135)}
+      ${dtCell("initiatives",i,"eta",135)}
+      ${tCell("initiatives",i,"notes",320)}
+      ${tCell("initiatives",i,"nextTrack",220)}
+      ${tCell("initiatives",i,"teamTodo",180)}
+      <td style="min-width:110px"><input data-upd="${i}" value="${esc(n.updated)}" oninput="upd('initiatives',${i},'updated',this.value)"></td>
+    </tr>`).join("") + `</tbody>`;
+}
+function renderMKPI(){
+  const ins = state.initiatives;
+  const act = ins.filter(i=>i.status==="In Progress");
+  const att = ins.filter(i=>i.health==="Needs Attention"||i.health==="At Risk");
+  const open = ins.reduce((a,b)=>a+(+b.open||0),0);
+  $("mkpi").innerHTML = `<div><b>${act.length}</b> in progress</div>
+    <div class="a"><b>${att.length}</b> need attention</div>
+    <div class="r"><b>${open}</b> open issues (per master)</div>
+    <div><b>${ins.length}</b> initiatives</div>`;
+}
+function addInitRow(){
+  state.initiatives.push({bu:"",name:"",powner:"Dani",stage:STAGES[0],status:"Not Started",health:"On Track",next:"",open:"0",rel:"",eta:"",notes:"",nextTrack:"",teamTodo:"",updated:today()});
+  queueSave(); renderMaster(); toast("Initiative added");
+}
+function delInit(i){ state.initiatives.splice(i,1); queueSave(); renderMaster(); }
+function renderMaster(){ renderMasterSheet(); renderMKPI(); }
+
+/* ============================================================ */
+function renderRules(){
+  $("rulesList").innerHTML = state.rules.map((r,i)=>`<li><b>R${String(i+1).padStart(2,"0")}</b> — ${esc(r)}</li>`).join("");
+  $("teambar").innerHTML = `Team (name dropdowns): ` +
+    state.team.map(m=>`<span class="member">${esc(m)}</span>`).join("") +
+    `<button onclick="const n=(prompt('New team member name:')||'').trim(); if(n && !state.team.includes(n)){state.team.push(n);queueSave();renderAll();}">＋ Add member</button>`;
+}
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(state,null,1)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `tracking_data_${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast("💾 Backup downloaded");
+}
+function importJSON(ev){
+  const f = ev.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{ try{
+    const d = JSON.parse(r.result);
+    if(!d.projects || !d.issues) throw 0;
+    applyState(d); queueSave(); toast("📂 Backup restored");
+  }catch(e){ toast("That file doesn't match the expected format"); } };
+  r.readAsText(f); ev.target.value = "";
+}
+function renderAll(){ renderProy(); renderIssues(); renderMaster(); renderRules(); }
+renderAll();
+loadSaved();
+</script>
+</body>
+</html>
