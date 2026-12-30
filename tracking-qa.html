@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dataLayer QA</title>
+<style>
+:root{--bg:#F3F4F6;--ink:#111827;--ink2:#566070;--line:#D1D5DB;--head:#1F2937;--blue:#2563EB;--blue-soft:#DBEAFE;
+--red:#B91C1C;--red-soft:#FEE2E2;--amber:#92400E;--amber-soft:#FEF3C7;--green:#047857;--green-soft:#D1FAE5;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+button:hover{border-color:var(--ink2)}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button.danger{color:var(--red)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+header{background:var(--head);color:#fff;padding:0 22px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+header h1{font-size:16px;padding:14px 0}
+header button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:#CBD5E1;padding:14px 4px 11px;font-weight:600}
+header button[aria-selected=true]{color:#fff;border-color:#60A5FA}
+[role=tablist]{display:flex;gap:18px}
+main{max-width:1400px;margin:0 auto;padding:18px 16px 60px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.spec{grid-template-columns:260px minmax(0,1fr)}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;min-height:36px}
+.bar h2{font-size:16px;margin-right:auto}
+.hint{color:var(--ink2);font-size:13px}
+textarea,input,select{width:100%;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+#src{font:13px/1.55 var(--mono);height:calc(100vh - 190px);min-height:300px;resize:vertical;tab-size:2}
+.ev{background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
+.ev-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px}
+.ev-h code{font:600 14px var(--mono);overflow-wrap:anywhere}
+.ev-h .hint{margin-left:auto}
+.tag{font-size:12px;font-weight:600;border-radius:4px;padding:2px 8px;white-space:nowrap}
+.error{background:var(--red-soft);color:var(--red)}.warn{background:var(--amber-soft);color:var(--amber)}
+.ok{background:var(--green-soft);color:var(--green)}.info{background:#E5E7EB;color:#374151}
+.f{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:9px 14px;border-top:1px solid #E5E7EB}
+.f .tag{justify-self:start;align-self:start}
+.f code{font:12.5px var(--mono);color:var(--ink2);overflow-wrap:anywhere;display:block}
+.f button{margin-top:6px}
+.empty{background:#fff;border:1px dashed var(--line);border-radius:8px;padding:26px 20px;color:var(--ink2)}
+.empty ol{padding-left:20px;margin-top:8px}.empty code{font:12.5px var(--mono);color:var(--ink)}
+#list{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#list button{display:block;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid #E5E7EB;font:13px var(--mono);overflow-wrap:anywhere}
+#list button:last-child{border:0}#list button[aria-current=true]{background:var(--blue-soft);font-weight:600}
+#list button:focus-visible{outline-offset:-2px}
+.form{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.form label{font-weight:600;font-size:13px}.form label>input,.form label>select{font-weight:400;margin-top:4px}
+.wide{grid-column:1/-1}.check{display:flex;gap:8px;align-items:center}.check input{width:auto}
+.form small{display:block;font-weight:400;color:var(--ink2);margin-top:3px}
+pre{background:var(--head);color:#E5E7EB;border-radius:8px;padding:16px;overflow:auto;font:13px/1.55 var(--mono)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:6px;padding:9px 16px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(max-width:860px){.cols,.spec,.form{grid-template-columns:minmax(0,1fr)}#src{height:300px}#list{max-height:230px;overflow:auto}input,select,textarea{font-size:16px!important}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>dataLayer QA</h1>
+<div role="tablist"><button role="tab" id="t-check" aria-controls="v-check" aria-selected="true">Validate</button><button role="tab" id="t-spec" aria-controls="v-spec" aria-selected="false">Event spec</button></div></header>
+<main>
+<section id="v-check" role="tabpanel" aria-labelledby="t-check" class="cols">
+  <div><div class="bar"><h2><label for="src">Paste dataLayer code</label></h2><button id="sample">Load example</button><button id="clear">Clear</button></div>
+  <textarea id="src" spellcheck="false" placeholder="dataLayer.push({ event: 'add_to_cart', ecommerce: { … } });"></textarea>
+  <p class="hint">Checked in your browser. Nothing you paste is sent or saved.</p></div>
+  <div><div class="bar"><h2 id="sum" aria-live="polite">Results</h2><button id="report" class="primary" hidden>Copy report</button></div><div id="out"></div></div>
+</section>
+<section id="v-spec" role="tabpanel" aria-labelledby="t-spec" hidden>
+  <div class="bar"><h2>Event spec</h2><button id="add" class="primary">Add event</button><button id="csv">Export CSV</button><button id="save">Back up</button><button id="load">Restore</button><input type="file" id="file" accept=".json" hidden></div>
+  <div class="cols spec"><nav id="list" aria-label="Events"></nav><div id="edit"></div></div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const KEY="datalayer-qa-spec-v1";
+const CART="item_id:string, item_name:string, price:number, quantity:number";
+const mk=(name,trigger,params,items=CART,ecommerce=true)=>({name,trigger,params,items,ecommerce,owner:"IT Data Layer",notes:""});
+const MONEY="currency:string, value:number, items:array";
+const DEFAULTS=()=>[
+ mk("view_item_list","Product list is shown","items:array","item_id:string, item_name:string"),
+ mk("select_item","Product is clicked in a list","items:array","item_id:string, item_name:string"),
+ mk("view_item","Product page is shown",MONEY),mk("add_to_cart","Item is added to the cart",MONEY),
+ mk("remove_from_cart","Item is removed from the cart",MONEY),mk("view_cart","Cart is shown",MONEY),
+ mk("begin_checkout","Checkout starts",MONEY),mk("add_shipping_info","Shipping step is submitted",MONEY),
+ mk("add_payment_info","Payment step is submitted",MONEY),
+ mk("purchase","Order confirmation is shown","transaction_id:string, "+MONEY),
+ mk("refund","Refund is issued","transaction_id:string, currency:string, value:number","")];
+
+/* ---------- Parser: reads object literals without executing pasted code ---------- */
+class Ref{constructor(raw){this.raw=raw}}
+function stripComments(s){
+  let o="",q=null;
+  for(let i=0;i<s.length;i++){const c=s[i];
+    if(q){o+=c;if(c==="\\"&&i+1<s.length)o+=s[++i];else if(c===q||(c==="\n"&&q!=="`"))q=null;continue}
+    if(c==="'"||c==='"'||c==="`"){q=c;o+=c;continue}
+    if(c==="/"&&(s[i+1]==="/"||s[i+1]==="*")){
+      const block=s[i+1]==="*";let e=block?s.indexOf("*/",i+2):s.indexOf("\n",i);
+      if(e<0)e=s.length;else if(block)e+=2;
+      o+=s.slice(i,e).replace(/[^\n]/g," ");i=e-1;continue}
+    o+=c}
+  return o}
+class Parser{
+  constructor(s,i=0){this.s=s;this.i=i}
+  ws(){while(/\s/.test(this.s[this.i]||""))this.i++}
+  fail(m,at=this.i){const e=new Error(m);e.line=this.s.slice(0,at).split("\n").length;throw e}
+  value(){
+    this.ws();const s=this.s,start=this.i,c=s[start];
+    if(c===undefined)this.fail("The code ends too early. A closing bracket is probably missing.");
+    if(c==="…"||s.startsWith("...",start))this.fail("This part is collapsed. In DevTools, run copy(dataLayer) and paste again.");
+    if(s.startsWith("{{",start)){const e=s.indexOf("}}",start);if(e<0)this.fail("GTM variable is missing its closing }}.");this.i=e+2;return new Ref(s.slice(start,e+2))}
+    if(c==="{")return this.object();
+    if(c==="[")return this.array();
+    let v;
+    if(c==="'"||c==='"'||c==="`"){v=this.string();if(c==="`"&&v.includes("${"))v=new Ref("`"+v+"`")}
+    else{const m=/^(?:-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|true|false|null|undefined|NaN)(?![\w$])/i.exec(s.slice(start,start+60));
+      if(!m)return this.expr(start);
+      this.i+=m[0].length;v={true:true,false:false,null:null,undefined:undefined,NaN:NaN};v=m[0] in v?v[m[0]]:Number(m[0])}
+    this.ws();
+    if(/[+\-*\/.?|&(%<>=]/.test(s[this.i]||""))return this.expr(start);
+    return v}
+  expr(start){
+    const s=this.s;let d=0;this.i=start;
+    for(;this.i<s.length;this.i++){const c=s[this.i];
+      if(c==="'"||c==='"'||c==="`"){this.string();this.i--;continue}
+      if("([{".includes(c))d++;else if(")]}".includes(c)){if(!d)break;d--}else if(c===","&&!d)break}
+    const raw=s.slice(start,this.i).trim();
+    if(!raw)this.fail("A value is missing here.",start);
+    if(/^[\w$.]+\s+['"]?[\w$]+['"]?\s*:/.test(raw))this.fail("A comma is missing after this value.",start);
+    return new Ref(raw)}
+  string(){
+    const q=this.s[this.i],at=this.i++;let o="";
+    for(;;){const c=this.s[this.i++];
+      if(c===undefined||(c==="\n"&&q!=="`"))this.fail("This text is missing its closing quote.",at);
+      if(c===q)return o;
+      if(c==="\\"){const n=this.s[this.i++];
+        if(n==="u"&&/^[\da-f]{4}/i.test(this.s.slice(this.i))){o+=String.fromCharCode(parseInt(this.s.substr(this.i,4),16));this.i+=4}
+        else o+={n:"\n",t:"\t",r:"\r"}[n]??n??""}
+      else o+=c}}
+  sep(end){this.ws();const c=this.s[this.i];
+    if(c===","){this.i++;return}if(c===end)return;
+    this.fail(c===undefined?`A closing ${end} is missing.`:`Expected a comma or ${end} before "${this.s.substr(this.i,12).split("\n")[0]}".`)}
+  array(){const o=[];this.i++;
+    for(;;){this.ws();if(this.s[this.i]==="]"){this.i++;return o}o.push(this.value());this.sep("]")}}
+  object(){const o=Object.create(null);this.i++;
+    for(;;){this.ws();const c=this.s[this.i];
+      if(c==="}"){this.i++;return o}
+      if(c===undefined)this.fail("A closing } is missing.");
+      if(c==="…"||this.s.startsWith("...",this.i))this.fail("This part is collapsed or uses spread syntax. In DevTools, run copy(dataLayer) and paste again.");
+      let k;if(c==="'"||c==='"')k=this.string();
+      else{const m=/^[\w$.]+/.exec(this.s.slice(this.i,this.i+200));if(!m)this.fail(`Unexpected "${c}" where a parameter name should be.`);k=m[0];this.i+=k.length}
+      this.ws();
+      if(this.s[this.i]===":"){this.i++;o[k]=this.value()}
+      else if(/[,}]/.test(this.s[this.i]||""))o[k]=new Ref(k);
+      else this.fail(`Expected ":" after "${k}".`);
+      this.sep("}")}}
+}
+const isObj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&!(v instanceof Ref);
+function parseInput(text){
+  const s=stripComments(text),out=[],line=i=>s.slice(0,i).split("\n").length;
+  const put=(v,l)=>{
+    if(Array.isArray(v))return v.forEach(x=>put(x,l));
+    if(!isObj(v))return;
+    if("0" in v&&typeof v[0]==="string"){if(v[0]==="event")out.push({data:Object.assign(Object.create(null),isObj(v[2])?v[2]:{},{event:v[1]}),gtag:true,line:l});return}
+    out.push({data:v,gtag:false,line:l})};
+  const re=/\bdataLayer\s*\.\s*push\s*\(|\bgtag\s*\(/g;let m,calls=0;
+  while((m=re.exec(s))){
+    if(/function\s+$/.test(s.slice(0,m.index)))continue;
+    calls++;const p=new Parser(s,re.lastIndex),args=[];
+    for(;;){p.ws();if(s[p.i]===")")break;args.push(p.value());p.sep(")")}
+    re.lastIndex=p.i+1;
+    if(m[0].startsWith("gtag"))put({0:args[0],1:args[1],2:args[2]},line(m.index));else args.forEach(a=>put(a,line(m.index)))}
+  if(!calls){let i=0;
+    for(;;){const n=s.slice(i).search(/[{[]/);if(n<0)break;const at=i+n,p=new Parser(s,at);put(p.value(),line(at));i=p.i}}
+  return out}
+
+/* ---------- Validation ---------- */
+const AUTO=["session_start","first_visit","user_engagement"];
+const parseParams=t=>String(t||"").split(",").map(x=>x.trim()).filter(Boolean).map(x=>{const[n,ty]=x.split(":").map(y=>y.trim());return{name:n,type:(ty||"any").toLowerCase()}});
+const typeOf=v=>Array.isArray(v)?"array":v===null?"null":Number.isNaN(v)?"NaN":typeof v;
+const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
+const empty=v=>v===undefined||v===null||v==="";
+const EMAIL=/[^\s@=&?\/]+(?:@|%40)[^\s@&?\/]+\.[a-z]{2,}/i;
+function walk(v,path,fn){if(Array.isArray(v))v.forEach((x,i)=>walk(x,`${path}[${i}]`,fn));else if(isObj(v))for(const k of Object.keys(v))walk(v[k],path?`${path}.${k}`:k,fn);else fn(v,path)}
+function validate(pushes,spec){
+  const res=[],txns=new Map();let cleared=false;
+  for(const p of pushes){
+    const d=p.data,f=[],seen=new Set();
+    const add=(level,path,msg)=>{const k=path+"|"+level;if(!seen.has(k)){seen.add(k);f.push({level,path,msg})}};
+    if(empty(d.event)){
+      if("ecommerce" in d&&d.ecommerce===null){cleared=true;if(Object.keys(d).length===1)continue}
+      add("info","event","No event name. This push only sets variables, so it will not trigger a custom event tag.");
+      res.push({name:"(no event)",line:p.line,findings:f});continue}
+    if(d.event instanceof Ref||typeof d.event!=="string"){
+      add(d.event instanceof Ref?"info":"error","event",d.event instanceof Ref?`The event name comes from ${d.event.raw}. Paste the live dataLayer to check it.`:"The event name must be text.");
+      res.push({name:d.event instanceof Ref?d.event.raw:String(d.event),line:p.line,findings:f});continue}
+    const name=d.event;
+    if(/^gtm\./.test(name))continue;
+    if(!/^[A-Za-z]\w*$/.test(name))add("error","event","GA4 event names must start with a letter and use only letters, numbers and underscores.");
+    else if(name.length>40)add("error","event",`The name has ${name.length} characters. GA4 allows 40.`);
+    else if(/^(ga_|google_|firebase_|gtag\.)/.test(name))add("error","event","This prefix is reserved by Google.");
+    else if(AUTO.includes(name))add("error","event","GA4 reserves this event and collects it automatically.");
+    let sp=spec.find(e=>e.name===name),unknown=false;
+    if(!sp){sp=spec.find(e=>norm(e.name)===norm(name));
+      if(sp)add("error","event",`The spec calls this event "${sp.name}". Names are case-sensitive.`);
+      else{unknown=true;add("warn","event","This event is not in your spec.")}}
+    const hasE=isObj(d.ecommerce),useE=!p.gtag&&(hasE||!!sp?.ecommerce),box=useE?(hasE?d.ecommerce:Object.create(null)):d,pre=useE?"ecommerce.":"";
+    if(useE&&!hasE&&!(d.ecommerce instanceof Ref))add("error","ecommerce","The ecommerce object is missing.");
+    if(d.ecommerce instanceof Ref)add("info","ecommerce",`Comes from ${d.ecommerce.raw}. Paste the live dataLayer to check it.`);
+    else{
+    if(hasE&&!cleared)add("warn","ecommerce","Push { ecommerce: null } first, so data from the previous event does not carry over.");
+    for(const r of parseParams(sp?.params)){
+      const v=box[r.name],path=pre+r.name;
+      if(empty(v)){
+        if(useE&&!hasE&&empty(d[r.name]))continue;
+        add("error",path,useE&&!empty(d[r.name])?`Found outside the ecommerce object. Move ${r.name} inside it.`:v===undefined&&!(r.name in box)?"Required by the spec but missing.":"Required by the spec but empty.");continue}
+      if(v instanceof Ref||r.type==="any")continue;
+      if(typeOf(v)!==r.type)add("error",path,`Should be ${r.type}, but it is ${typeOf(v)} (${JSON.stringify(v)?.slice(0,60)}).`)}
+    const val=box.value,cur=box.currency;
+    if(!empty(val)&&!(val instanceof Ref)&&(useE||"currency" in box||"items" in box)){
+      if(typeof val!=="number"||Number.isNaN(val))add("error",pre+"value",`Should be a number, but it is ${typeOf(val)} (${JSON.stringify(val)}).`);
+      if(empty(cur))add("error",pre+"currency","Currency is required when value is sent. Without it, GA4 cannot report revenue correctly.")}
+    if(typeof cur==="string"&&cur&&!/^[A-Z]{3}$/.test(cur))add("error",pre+"currency",`"${cur}" is not a three-letter uppercase code such as USD.`);
+    for(const old of ["purchase","add","remove","detail","checkout","impressions","currencyCode"])if(useE&&old in box)add("error",pre+old,"This is the old Universal Analytics format. GA4 needs an items array.");
+    const items=box.items;
+    if(Array.isArray(items)){
+      if(!items.length)add("error",pre+"items","The items array is empty.");
+      if(items.length>200)add("error",pre+"items",`There are ${items.length} items. GA4 keeps the first 200.`);
+      let total=0,sure=true;
+      items.forEach((it,i)=>{const ip=`${pre}items[${i}]`;
+        if(!isObj(it)){sure=false;if(!(it instanceof Ref))add("error",ip,"Each item must be an object.");return}
+        for(const r of parseParams(sp?.items)){const v=it[r.name];
+          if(empty(v))add("error",`${ip}.${r.name}`,"Required by the spec but missing or empty.");
+          else if(!(v instanceof Ref)&&r.type!=="any"&&typeOf(v)!==r.type)add("error",`${ip}.${r.name}`,`Should be ${r.type}, but it is ${typeOf(v)} (${JSON.stringify(v)?.slice(0,60)}).`)}
+        if(empty(it.item_id)&&empty(it.item_name))add("error",`${ip}.item_id`,"GA4 needs item_id or item_name on every item.");
+        for(const n of ["price","quantity"])if(!empty(it[n])&&!(it[n] instanceof Ref)&&typeof it[n]!=="number")add("error",`${ip}.${n}`,`Should be a number, but it is ${typeOf(it[n])} (${JSON.stringify(it[n])?.slice(0,60)}).`);
+        const q=it.quantity===undefined?1:it.quantity;
+        if(typeof it.price==="number"&&typeof q==="number")total+=it.price*q;else sure=false});
+      if(sure&&items.length&&typeof val==="number"&&name!=="refund"&&Math.abs(total-val)>0.011)
+        add("warn",pre+"value",`Value is ${val}, but price × quantity adds up to ${+total.toFixed(2)}.`)}
+    else if(!empty(items)&&!(items instanceof Ref))add("error",pre+"items",`Should be array, but it is ${typeOf(items)}.`);
+    const tx=box.transaction_id;
+    if(name==="purchase"&&(typeof tx==="string"||typeof tx==="number")&&tx!==""){
+      if(txns.has(String(tx)))add("error",pre+"transaction_id",`Order ${tx} was already sent on line ${txns.get(String(tx))}. The purchase is duplicated.`);else txns.set(String(tx),p.line)}
+    }
+    let refs=0;
+    walk(d,"",(v,path)=>{
+      if(v instanceof Ref){refs++;return}
+      if(typeof v!=="string"||path==="event"||path==="ecommerce")return;
+      if(EMAIL.test(v))add("error",path,"Looks like an email address. Google does not allow personal data in GA4.");
+      const key=path.split(".").pop(),max={page_location:1000,page_referrer:420,page_title:300}[key]||100;
+      if(v.length>max)add("warn",path,`Has ${v.length} characters. Standard GA4 properties cut it at ${max}.`);
+      if(/^(undefined|null|nan|\[object object\])$/i.test(v.trim()))add("error",path,`Contains the text "${v}", which usually means a variable was not ready.`)});
+    if(refs)add("info","values",`${refs} value${refs>1?"s come":" comes"} from variables and could not be checked. Paste the live dataLayer to check them.`);
+    if(useE&&hasE)cleared=false;
+    const rank={error:0,warn:1,info:2};f.sort((a,b)=>rank[a.level]-rank[b.level]);
+    res.push({name,line:p.line,findings:f,unknown,data:d,useE,hasBox:box})}
+  return res}
+
+/* ---------- Interface ---------- */
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const LABEL={error:"Error",warn:"Warning",info:"Note"};
+const okSpec=a=>Array.isArray(a)&&a.length>0&&a.every(e=>e&&typeof e.name==="string");
+const clean=a=>a.map(e=>({name:e.name,trigger:String(e.trigger||""),params:String(e.params||""),items:String(e.items||""),ecommerce:!!e.ecommerce,owner:String(e.owner||"IT Data Layer"),notes:String(e.notes||"")}));
+let spec=DEFAULTS(),cur=0,results=[];
+try{const s=JSON.parse(localStorage.getItem(KEY));if(okSpec(s))spec=clean(s)}catch{}
+let warned=false;
+function store(){try{localStorage.setItem(KEY,JSON.stringify(spec))}catch{if(!warned){warned=true;toast("This browser cannot save changes. Use Back up.")}}}
+let tt;function toast(m){$("toast").textContent=m;$("toast").classList.add("on");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("on"),2600)}
+async function copy(t){
+  try{await navigator.clipboard.writeText(t)}catch{
+    const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();const ok=document.execCommand("copy");a.remove();if(!ok)return toast("Copy was blocked by the browser")}
+  toast("Copied")}
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+const count=(l,r=results)=>r.reduce((n,x)=>n+x.findings.filter(f=>f.level===l).length,0);
+const summary=()=>`${plural(results.length,"event")}, ${plural(count("error"),"error")}, ${plural(count("warn"),"warning")}`;
+function check(){
+  const t=$("src").value;results=[];$("report").hidden=true;$("sum").textContent="Results";
+  if(!t.trim()){$("out").innerHTML=`<div class="empty">To check a live page:<ol><li>Open the page and go through the flow you want to test.</li><li>Open the DevTools console and run <code>copy(dataLayer)</code>.</li><li>Paste here.</li></ol><p style="margin-top:8px">You can also paste a developer’s <code>dataLayer.push()</code> or <code>gtag()</code> code.</p></div>`;return}
+  try{results=validate(parseInput(t),spec)}catch(e){
+    $("sum").textContent="The code could not be read";
+    $("out").innerHTML=`<div class="ev"><div class="f" style="border:0"><span class="tag error">Error</span><div>${e.line?`Line ${e.line}: `:""}${esc(e.message)}</div></div></div>`;return}
+  if(!results.length){$("out").innerHTML='<div class="empty">No events found in this code.</div>';return}
+  $("sum").textContent=summary();$("report").hidden=false;
+  $("out").innerHTML=results.map((r,i)=>{
+    const e=count("error",[r]),w=count("warn",[r]);
+    return `<article class="ev"><div class="ev-h"><code>${esc(r.name)}</code><span class="tag ${e?"error":w?"warn":"ok"}">${e?"Fail":w?"Review":"Pass"}</span><span class="hint">Line ${r.line}</span></div>${
+      r.findings.map(f=>`<div class="f"><span class="tag ${f.level}">${LABEL[f.level]}</span><div><code>${esc(f.path)}</code>${esc(f.msg)}${r.unknown&&f.level==="warn"&&f.path==="event"?`<br><button data-learn="${i}">Add to spec</button>`:""}</div></div>`).join("")}</article>`}).join("")}
+function report(){return `dataLayer QA: ${summary()}\n\n`+results.map(r=>{const e=count("error",[r]),w=count("warn",[r]);
+  return `${r.name} (line ${r.line}): ${e?"FAIL":w?"REVIEW":"PASS"}\n`+r.findings.map(f=>`- ${LABEL[f.level]}: ${f.path}. ${f.msg}`).join("\n")}).join("\n\n").trim()}
+function learn(r){
+  const d=r.hasBox,T=v=>v instanceof Ref||empty(v)?"any":typeOf(v),ls=(o,skip=[])=>Object.keys(o).filter(k=>!skip.includes(k)&&!/^gtm\./.test(k)).map(k=>`${k}:${T(o[k])}`).join(", ");
+  const it=Array.isArray(d.items)&&isObj(d.items[0])?d.items[0]:null;
+  spec.push({name:r.name,trigger:"",params:ls(d,["event","ecommerce","eventCallback","eventTimeout"]),items:it?ls(it):"",ecommerce:r.useE,owner:"IT Data Layer",notes:""});
+  cur=spec.length-1;store();check();toast(`${r.name} added to the spec`)}
+const EX={currency:"USD",value:50,transaction_id:"ORDER_1001",item_id:"SKU_123",item_name:"Product name",price:25,quantity:2};
+function snippet(e){
+  const val=p=>p.name in EX?EX[p.name]:p.type==="number"?1:p.type==="boolean"?true:p.type==="array"?[]:p.type==="object"?{}:`<${p.name}>`;
+  const box={};for(const p of parseParams(e.params))box[p.name]=val(p);
+  const its=parseParams(e.items);if(its.length){box.items=[Object.fromEntries(its.map(p=>[p.name,val(p)]))]}
+  const js=o=>JSON.stringify(o,null,2).replace(/^(\s*)"([A-Za-z_$][\w$]*)":/gm,"$1$2:");
+  return "window.dataLayer = window.dataLayer || [];\n"+(e.ecommerce?"dataLayer.push({ ecommerce: null });\n":"")+`dataLayer.push(${js(e.ecommerce?{event:e.name,ecommerce:box}:{event:e.name,...box})});`}
+function list(){$("list").innerHTML=spec.map((e,i)=>`<button data-i="${i}" aria-current="${i===cur}">${esc(e.name)||"(no name)"}</button>`).join("")}
+function edit(){
+  list();const e=spec[cur];if(!e){$("edit").innerHTML='<div class="empty">No events yet. Add one to start your spec.</div>';return}
+  const inp=(k,l,h="",w="")=>`<label class="${w}">${l}<input data-k="${k}" value="${esc(e[k])}" ${["params","items","name"].includes(k)?'spellcheck="false" autocapitalize="off"':""}>${h?`<small>${h}</small>`:""}</label>`;
+  $("edit").innerHTML=`<div class="form">${inp("name","Event name")}<label>Managed by<select data-k="owner">${["IT Data Layer","GTM","Hybrid"].map(o=>`<option ${o===e.owner?"selected":""}>${o}</option>`).join("")}</select></label>
+  ${inp("trigger","When it fires","","wide")}${inp("params","Required parameters","Write name:type, separated by commas. Types: string, number, boolean, array, object, any.","wide")}${inp("items","Required on each item","Leave empty if the event has no items.","wide")}
+  ${inp("notes","Notes","","wide")}<label class="check"><input type="checkbox" data-k="ecommerce" ${e.ecommerce?"checked":""}> Parameters go inside ecommerce</label><div style="text-align:right"><button class="danger" id="del">Delete event</button></div></div>
+  <div class="bar"><h2>Code for developers</h2><button id="cp">Copy code</button></div><pre id="snip" tabindex="0"></pre>`;
+  $("snip").textContent=snippet(e)}
+function tab(n){for(const x of ["check","spec"]){$("v-"+x).hidden=x!==n;$("t-"+x).setAttribute("aria-selected",x===n)}n==="spec"?edit():check()}
+$("t-check").onclick=()=>tab("check");$("t-spec").onclick=()=>tab("spec");
+let deb;$("src").oninput=()=>{clearTimeout(deb);deb=setTimeout(check,200)};
+$("clear").onclick=()=>{$("src").value="";check();$("src").focus()};
+$("sample").onclick=()=>{$("src").value=`dataLayer.push({ ecommerce: null });
+dataLayer.push({
+  event: 'view_item',
+  ecommerce: {
+    currency: 'USD',
+    value: 120,
+    items: [{ item_id: 'SKU_1', item_name: 'Class ring', price: 120, quantity: 1 }]
+  }
+});
+
+dataLayer.push({
+  event: 'addToCart',
+  ecommerce: {
+    currency: 'usd',
+    value: '240.00',
+    items: [{ item_id: 'SKU_1', price: 120, quantity: 2 }]
+  }
+});
+`;check()};
+$("report").onclick=()=>copy(report());
+$("out").onclick=e=>{const b=e.target.closest("[data-learn]");if(b)learn(results[b.dataset.learn])};
+$("list").onclick=e=>{const b=e.target.closest("[data-i]");if(b){cur=+b.dataset.i;edit();$("list").children[cur].focus()}};
+$("edit").oninput=e=>{const k=e.target.dataset.k;if(!k)return;spec[cur][k]=e.target.type==="checkbox"?e.target.checked:k==="name"?e.target.value.trim():e.target.value;store();list();$("snip").textContent=snippet(spec[cur])};
+$("edit").onclick=e=>{if(e.target.id==="cp")copy(snippet(spec[cur]));
+  if(e.target.id==="del"&&confirm(`Delete ${spec[cur].name} from the spec?`)){spec.splice(cur,1);cur=Math.max(0,cur-1);store();edit()}};
+$("add").onclick=()=>{let n="new_event",i=2;while(spec.some(e=>e.name===n))n="new_event_"+i++;spec.push({...mk(n,"","","",false)});cur=spec.length-1;store();edit();$("edit").querySelector("input").select()};
+$("csv").onclick=()=>{const q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return`"${v.replace(/"/g,'""')}"`};
+  download("event-spec.csv","\ufeff"+[["Event","When it fires","Managed by","Inside ecommerce","Required parameters","Required on each item","Notes"],...spec.map(e=>[e.name,e.trigger,e.owner,e.ecommerce?"Yes":"No",e.params,e.items,e.notes])].map(r=>r.map(q).join(",")).join("\r\n"),"text/csv")};
+$("save").onclick=()=>download("event-spec.json",JSON.stringify(spec,null,2),"application/json");
+$("load").onclick=()=>$("file").click();
+$("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const s=JSON.parse(await f.text());if(!okSpec(s))throw 0;if(!confirm(`Replace the current spec with ${plural(s.length,"event")} from this file?`))return;spec=clean(s);cur=0;store();edit();toast("Spec restored")}catch{toast("This file is not an event spec backup")}};
+check();
+</script>
+</body>
+</html>
